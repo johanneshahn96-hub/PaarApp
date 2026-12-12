@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Zuhause</title>
+<meta name="theme-color" content="#F6F1EA">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Zuhause">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root{
+    --bg:#F6F1EA; --card:#FFFFFF; --ink:#22302B; --muted:#7A847F; --line:#E7E0D6;
+    --brand:#2F6F5E; --brand-soft:#E3EFEA; --accent:#E07A5F; --accent-soft:#FBE7E1;
+    --warn:#C2410C; --radius:16px;
+    --safe-top:env(safe-area-inset-top); --safe-bottom:env(safe-area-inset-bottom);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  body{min-height:100dvh;overscroll-behavior-y:none}
+  button,input,select,textarea{font:inherit;color:inherit}
+  .hidden{display:none!important}
+  .wrap{max-width:560px;margin:0 auto;padding:calc(var(--safe-top) + 16px) 16px calc(var(--safe-bottom) + 96px)}
+  h1{font-size:30px;line-height:1.15;margin:8px 0 4px;letter-spacing:-.02em}
+  h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:24px 4px 8px;font-weight:600}
+  .sub{color:var(--muted);margin:0 0 16px}
+  .card{background:var(--card);border-radius:var(--radius);padding:14px 16px;box-shadow:0 1px 0 var(--line)}
+  .stack>*+*{margin-top:10px}
+  label{display:block;font-size:14px;color:var(--muted);margin:12px 2px 6px}
+  input[type=text],input[type=email],input[type=password],input[type=date],select{
+    width:100%;border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px 14px;outline:none;min-height:46px;-webkit-appearance:none;appearance:none}
+  input:focus,select:focus{border-color:var(--brand)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:12px 16px;min-height:46px;background:var(--brand);color:#fff;font-weight:600;cursor:pointer;width:100%}
+  .btn.secondary{background:var(--brand-soft);color:var(--brand)}
+  .btn.ghost{background:transparent;color:var(--brand);width:auto;padding:8px 10px;min-height:0}
+  .btn.danger{background:var(--accent-soft);color:var(--warn)}
+  .btn:disabled{opacity:.5}
+  .seg{display:flex;background:#EDE6DC;border-radius:12px;padding:4px;gap:4px}
+  .seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:9px;font-weight:600;color:var(--muted)}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+  .msg{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:14px}
+  .msg.err{background:var(--accent-soft);color:var(--warn)}
+  .msg.ok{background:var(--brand-soft);color:var(--brand)}
+  .or{text-align:center;color:var(--muted);margin:18px 0;font-size:14px}
+
+  /* Liste */
+  .list{background:var(--card);border-radius:var(--radius);overflow:hidden;box-shadow:0 1px 0 var(--line)}
+  .row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);min-height:52px}
+  .row:first-child{border-top:0}
+  .check{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid #C9C1B5;background:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+  .check.on{background:var(--brand);border-color:var(--brand)}
+  .check.on::after{content:"";width:8px;height:13px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+  .row .main{flex:1;min-width:0}
+  .row .title{overflow-wrap:anywhere}
+  .row.done .title{color:var(--muted);text-decoration:line-through}
+  .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+  .chip{font-size:12px;padding:2px 8px;border-radius:999px;background:#F1ECE4;color:var(--muted)}
+  .chip.due{background:var(--brand-soft);color:var(--brand)}
+  .chip.over{background:var(--accent-soft);color:var(--warn)}
+  .qty{color:var(--muted);font-size:14px;margin-left:6px}
+  .del{flex:none;border:0;background:transparent;color:#B9B1A6;font-size:22px;line-height:1;padding:6px;cursor:pointer}
+  .empty{padding:18px 16px;color:var(--muted);text-align:center}
+
+  .addbar{display:flex;gap:8px}
+  .addbar input{flex:1}
+  .addbar .btn{width:auto;flex:none;padding:0 18px;font-size:22px}
+  .quick{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 2px;scrollbar-width:none}
+  .quick::-webkit-scrollbar{display:none}
+  .quick button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:14px}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .opts .full{grid-column:1/-1}
+  .toggle{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:46px}
+  .toggle input{width:20px;height:20px;accent-color:var(--brand)}
+  details summary{list-style:none;cursor:pointer}
+  details summary::-webkit-details-marker{display:none}
+
+  /* Heute */
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tile{background:var(--card);border-radius:var(--radius);padding:14px 16px;box-shadow:0 1px 0 var(--line);border:0;text-align:left;cursor:pointer}
+  .tile .n{font-size:30px;font-weight:700;letter-spacing:-.02em}
+  .tile .l{color:var(--muted);font-size:14px}
+  .soon{opacity:.75}
+
+  /* Code */
+  .code{font:700 34px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.18em;text-align:center;padding:14px;background:var(--brand-soft);color:var(--brand);border-radius:12px}
+
+  /* Navigation */
+  nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.92);backdrop-filter:saturate(180%) blur(16px);-webkit-backdrop-filter:saturate(180%) blur(16px);border-top:1px solid var(--line);padding-bottom:var(--safe-bottom);z-index:10}
+  nav .in{max-width:560px;margin:0 auto;display:flex}
+  nav button{flex:1;border:0;background:transparent;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);position:relative}
+  nav button svg{width:26px;height:26px}
+  nav button.on{color:var(--brand)}
+  nav .badge{position:absolute;top:4px;left:calc(50% + 6px);background:var(--accent);color:#fff;border-radius:999px;font-size:11px;min-width:18px;height:18px;padding:0 5px;display:grid;place-items:center;font-weight:700}
+
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--safe-bottom) + 80px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:90vw}
+  .install{background:var(--accent-soft);color:#7A3B2A;border-radius:var(--radius);padding:12px 14px;font-size:14px;margin-bottom:12px}
+</style>
+</head>
+<body>
+
+<!-- Laden -->
+<div id="v-loading" class="wrap"><p class="sub" style="margin-top:40vh;text-align:center">Lädt …</p></div>
+
+<!-- Login -->
+<div id="v-auth" class="wrap hidden">
+  <h1>Willkommen 🏡</h1>
+  <p class="sub">Eure gemeinsame App für Haushalt, Einkauf und Hund.</p>
+  <div class="seg" id="auth-seg">
+    <button data-mode="login" class="on">Anmelden</button>
+    <button data-mode="signup">Registrieren</button>
+  </div>
+  <form id="auth-form" autocomplete="on">
+    <label for="a-email">E-Mail</label>
+    <input id="a-email" type="email" autocomplete="email" inputmode="email" required>
+    <label for="a-pass">Passwort</label>
+    <input id="a-pass" type="password" autocomplete="current-password" minlength="6" required>
+    <div style="margin-top:18px"><button class="btn" id="auth-btn" type="submit">Anmelden</button></div>
+  </form>
+  <div id="auth-msg"></div>
+</div>
+
+<!-- Haushalt einrichten -->
+<div id="v-setup" class="wrap hidden">
+  <h1>Fast geschafft</h1>
+  <p class="sub">Einer von euch legt den Haushalt an, der andere tritt mit dem Code bei.</p>
+  <label for="s-name">Dein Name</label>
+  <input id="s-name" type="text" placeholder="z. B. Johannes" autocomplete="given-name">
+  <h2>Neuen Haushalt anlegen</h2>
+  <div class="card stack">
+    <input id="s-hname" type="text" placeholder="Name, z. B. Unser Zuhause">
+    <button class="btn" id="s-create">Haushalt anlegen</button>
+  </div>
+  <div class="or">oder</div>
+  <h2 style="margin-top:0">Mit Einladungscode beitreten</h2>
+  <div class="card stack">
+    <input id="s-code" type="text" placeholder="6-stelliger Code" autocapitalize="characters" maxlength="6" style="text-transform:uppercase;letter-spacing:.15em">
+    <button class="btn secondary" id="s-join">Beitreten</button>
+  </div>
+  <div id="setup-msg"></div>
+  <div style="text-align:center;margin-top:20px"><button class="btn ghost" id="s-logout">Abmelden</button></div>
+</div>
+
+<!-- App -->
+<div id="v-app" class="hidden">
+  <!-- Heute -->
+  <section id="t-today" class="wrap">
+    <div id="install-hint" class="install hidden">Tipp: In Safari auf <b>Teilen</b> → <b>Zum Home-Bildschirm</b> tippen. Dann startet die App im Vollbild.</div>
+    <p class="sub" id="today-date" style="margin:0"></p>
+    <h1 id="today-hello">Hallo</h1>
+    <div class="tiles" style="margin-top:16px">
+      <button class="tile" data-go="shop"><div class="n" id="tile-shop">0</div><div class="l">auf der Einkaufsliste</div></button>
+      <button class="tile" data-go="todo"><div class="n" id="tile-todo">0</div><div class="l">offene To-dos</div></button>
+    </div>
+    <h2>Fällig &amp; überfällig</h2>
+    <div class="list" id="today-due"></div>
+    <h2>Nächste 7 Tage</h2>
+    <div class="list" id="today-week"></div>
+    <h2>Bald verfügbar</h2>
+    <div class="card soon">📅 Gemeinsamer Kalender · 🟡 Gelber Sack · 🐶 Hund · 🧹 Haushaltsplan · 💶 Kostenplan</div>
+  </section>
+
+  <!-- Einkauf -->
+  <section id="t-shop" class="wrap hidden">
+    <h1>Einkauf</h1>
+    <p class="sub" id="shop-sub">Gemeinsame Liste – Änderungen erscheinen sofort beim anderen.</p>
+    <form id="shop-form" class="addbar" autocomplete="off">
+      <input id="shop-input" type="text" placeholder="z. B. 2 Milch" enterkeyhint="done">
+      <button class="btn" type="submit" aria-label="Hinzufügen">+</button>
+    </form>
+    <select id="shop-cat" style="margin-top:8px"></select>
+    <div class="quick" id="shop-quick"></div>
+    <div id="shop-groups"></div>
+    <details id="shop-done-wrap" class="hidden" style="margin-top:20px">
+      <summary><h2 style="display:inline-block;margin:0 4px 8px">Im Wagen (<span id="shop-done-n">0</span>) ›</h2></summary>
+      <div class="list" id="shop-done"></div>
+      <div style="margin-top:10px"><button class="btn danger" id="shop-clear">Erledigte entfernen</button></div>
+    </details>
+  </section>
+
+  <!-- To-dos -->
+  <section id="t-todo" class="wrap hidden">
+    <h1>To-dos</h1>
+    <p class="sub">Gemeinsam oder privat – private sieht nur, wer sie angelegt hat.</p>
+    <form id="todo-form" autocomplete="off">
+      <div class="addbar">
+        <input id="todo-input" type="text" placeholder="Neue Aufgabe" enterkeyhint="done">
+        <button class="btn" type="submit" aria-label="Hinzufügen">+</button>
+      </div>
+      <div class="opts">
+        <div><label for="todo-due" style="margin-top:4px">Fällig am</label><input id="todo-due" type="date"></div>
+        <div><label for="todo-who" style="margin-top:4px">Für</label><select id="todo-who"></select></div>
+        <label class="toggle full" style="margin:0;color:var(--ink);font-size:16px">🔒 Nur für mich (privat)<input id="todo-private" type="checkbox"></label>
+      </div>
+    </form>
+    <div class="seg" id="todo-filter" style="margin-top:18px">
+      <button data-f="all" class="on">Alle</button>
+      <button data-f="me">Meine</button>
+      <button data-f="done">Erledigt</button>
+    </div>
+    <div class="list" id="todo-list" style="margin-top:10px"></div>
+  </section>
+
+  <!-- Mehr -->
+  <section id="t-more" class="wrap hidden">
+    <h1>Mehr</h1>
+    <h2>Haushalt</h2>
+    <div class="card stack">
+      <div style="font-weight:600" id="m-hname"></div>
+      <div class="sub" style="margin:0" id="m-members"></div>
+    </div>
+    <h2>Partner einladen</h2>
+    <div class="card stack">
+      <div class="sub" style="margin:0">Code teilen. Dein Partner registriert sich in der App und tritt damit bei.</div>
+      <div class="code" id="m-code">––––––</div>
+      <button class="btn secondary" id="m-share">Einladung teilen</button>
+    </div>
+    <h2>Dein Name</h2>
+    <div class="card addbar">
+      <input id="m-name" type="text">
+      <button class="btn" id="m-name-save" style="font-size:16px">Speichern</button>
+    </div>
+    <h2>Konto</h2>
+    <div class="card stack">
+      <div class="sub" style="margin:0" id="m-email"></div>
+      <button class="btn danger" id="m-logout">Abmelden</button>
+    </div>
+    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 0.1 · Grundgerüst</p>
+  </section>
+
+  <nav>
+    <div class="in">
+      <button data-tab="today" class="on">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>Heute</button>
+      <button data-tab="shop">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.2a1.5 1.5 0 0 0 1.5 1.2h8.7a1.5 1.5 0 0 0 1.5-1.1L21 8H6"/></svg>Einkauf<span class="badge hidden" id="b-shop"></span></button>
+      <button data-tab="todo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 12 2.5 2.5L16 9"/></svg>To-dos<span class="badge hidden" id="b-todo"></span></button>
+      <button data-tab="more">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>Mehr</button>
+    </div>
+  </nav>
+</div>
+
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+const SUPABASE_URL = "https://yeksfznkywqxqvhirenw.supabase.co";
+const SUPABASE_KEY = "sb_publishable_wWdWs2BEw0tujlN8465hzw_dMWYYdL4";
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+
+// ---------- Hilfen ----------
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const views = ["v-loading","v-auth","v-setup","v-app"];
+const show = (v) => views.forEach(x => $(x).classList.toggle("hidden", x !== v));
+function toast(t){ const d=document.createElement("div"); d.className="toast"; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2200); }
+function msg(el, text, kind="err"){ $(el).innerHTML = text ? `<div class="msg ${kind}">${esc(text)}</div>` : ""; }
+const store = { get(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch{ return d; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch{} } };
+const todayISO = () => { const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+const addDaysISO = (n) => { const d=new Date(); d.setDate(d.getDate()+n); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+const fmtDate = (iso) => new Date(iso+"T12:00:00").toLocaleDateString("de-DE",{ weekday:"short", day:"numeric", month:"short" });
+function germanError(e){
+  const m = (e && (e.message || e.error_description)) || String(e);
+  if (/Invalid login credentials/i.test(m)) return "E-Mail oder Passwort falsch.";
+  if (/already registered|already exists/i.test(m)) return "Diese E-Mail ist schon registriert. Bitte anmelden.";
+  if (/Email not confirmed/i.test(m)) return "E-Mail noch nicht bestätigt. Bitte den Link in der Bestätigungsmail öffnen.";
+  if (/Password should be/i.test(m)) return "Das Passwort muss mindestens 6 Zeichen haben.";
+  if (/Code nicht gefunden/i.test(m)) return "Dieser Code existiert nicht. Bitte prüfen.";
+  if (/rate limit/i.test(m)) return "Zu viele Versuche. Bitte kurz warten.";
+  if (/Failed to fetch|NetworkError/i.test(m)) return "Keine Verbindung. Bitte Internet prüfen.";
+  return m;
+}
+
+// ---------- Zustand ----------
+const S = { user:null, household:null, members:[], items:[], todos:[], tab:"today", todoFilter:"all", channel:null };
+
+// ---------- Kategorien Einkauf (Reihenfolge = Weg durch den Markt) ----------
+const CATS = ["Obst & Gemüse","Brot & Backwaren","Kühlregal","Fleisch & Fisch","Tiefkühl","Vorrat","Süßes & Snacks","Getränke","Drogerie","Haushalt","Hund","Sonstiges"];
+const CAT_WORDS = {
+  "Obst & Gemüse":["apfel","äpfel","banane","birne","tomate","gurke","salat","paprika","zwiebel","knoblauch","kartoffel","karotte","möhre","zitrone","limette","avocado","beere","traube","pilz","champignon","zucchini","brokkoli","spinat","kräuter","petersilie","basilikum","obst","gemüse","orange","mandarine","ingwer","lauch","kohl","rucola","mais"],
+  "Brot & Backwaren":["brot","brötchen","toast","croissant","brezel","baguette","wrap","tortilla","semmel"],
+  "Kühlregal":["milch","käse","butter","joghurt","quark","sahne","ei","eier","frischkäse","mozzarella","feta","schmand","creme","pudding","margarine","aufschnitt","skyr","hafermilch"],
+  "Fleisch & Fisch":["fleisch","hack","hähnchen","huhn","pute","rind","schwein","wurst","schinken","salami","lachs","fisch","thunfisch","garnelen","steak","speck","bacon"],
+  "Tiefkühl":["tk","tiefkühl","pizza","eis","pommes","erbsen","spinat tk"],
+  "Vorrat":["nudeln","pasta","reis","mehl","zucker","salz","pfeffer","öl","essig","soße","sauce","ketchup","senf","mayo","konserve","dose","linsen","bohnen","haferflocken","müsli","honig","marmelade","nutella","kaffee","tee","brühe","gewürz","passierte","tomatenmark"],
+  "Süßes & Snacks":["schokolade","chips","kekse","gummibär","süßigkeit","riegel","nüsse","popcorn","cracker"],
+  "Getränke":["wasser","sprudel","saft","cola","bier","wein","limo","schorle","sekt","energy"],
+  "Drogerie":["shampoo","duschgel","zahnpasta","zahnbürste","deo","seife","creme","rasier","tampon","binden","wattepads","taschentücher","toilettenpapier","klopapier","pflaster","sonnencreme"],
+  "Haushalt":["spülmittel","waschmittel","müllbeutel","schwamm","küchenrolle","alufolie","frischhalte","backpapier","reiniger","spülmaschine","tabs","glühbirne","batterie","weichspüler"],
+  "Hund":["hund","hundefutter","futter","leckerli","kauknochen","kotbeutel","gassibeutel","nassfutter","trockenfutter"]
+};
+function guessCat(name){
+  const n = name.toLowerCase();
+  for (const [cat, words] of Object.entries(CAT_WORDS)) if (words.some(w => n === w || n.includes(w))) return cat;
+  const learned = store.get("catMemory", {});
+  return learned[n] || null;
+}
+function parseItem(raw){
+  let s = raw.trim(); let qty = null;
+  const m = s.match(/^(\d+[.,]?\d*\s*(x|stk|stück|g|kg|l|ml|pck|packung|pack|flaschen?|dosen?)?)\s+(.+)$/i);
+  if (m){ qty = m[1].trim(); s = m[3].trim(); }
+  const m2 = !qty && s.match(/^(.+?)\s+(\d+[.,]?\d*\s*(x|stk|g|kg|l|ml)?)$/i);
+  if (m2){ s = m2[1].trim(); qty = m2[2].trim(); }
+  return { name: s.charAt(0).toUpperCase()+s.slice(1), qty };
+}
+const DEFAULT_QUICK = ["Milch","Brot","Eier","Butter","Käse","Bananen","Hundefutter","Toilettenpapier","Kaffee","Nudeln"];
+
+// ---------- Start ----------
+async function boot(){
+  const isStandalone = window.navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  if (!isStandalone && /iphone|ipad/i.test(navigator.userAgent)) $("install-hint").classList.remove("hidden");
+  const { data:{ session } } = await sb.auth.getSession();
+  sb.auth.onAuthStateChange((ev, sess) => {
+    if (ev === "SIGNED_OUT") { S.user=null; teardown(); show("v-auth"); }
+  });
+  if (!session) return show("v-auth");
+  S.user = session.user;
+  await loadHousehold();
+}
+
+async function loadHousehold(){
+  const { data, error } = await sb.from("household_members").select("household_id, display_name, households(id,name,invite_code)").eq("user_id", S.user.id).limit(1);
+  if (error){ show("v-setup"); msg("setup-msg", germanError(error)); return; }
+  if (!data || !data.length){ show("v-setup"); return; }
+  S.household = data[0].households;
+  await Promise.all([loadMembers(), loadItems(), loadTodos()]);
+  subscribe();
+  show("v-app");
+  renderAll();
+}
+
+async function loadMembers(){
+  const { data } = await sb.from("household_members").select("user_id, display_name").eq("household_id", S.household.id).order("joined_at");
+  S.members = data || [];
+}
+async function loadItems(){
+  const { data, error } = await sb.from("shopping_items").select("*").eq("household_id", S.household.id).order("created_at");
+  if (!error) S.items = data;
+}
+async function loadTodos(){
+  const { data, error } = await sb.from("todos").select("*").eq("household_id", S.household.id).order("created_at");
+  if (!error) S.todos = data;
+}
+
+function subscribe(){
+  teardown();
+  const f = `household_id=eq.${S.household.id}`;
+  S.channel = sb.channel("hh-"+S.household.id)
+    .on("postgres_changes", { event:"*", schema:"public", table:"shopping_items", filter:f }, async () => { await loadItems(); renderShop(); renderToday(); })
+    .on("postgres_changes", { event:"*", schema:"public", table:"todos", filter:f }, async () => { await loadTodos(); renderTodos(); renderToday(); })
+    .on("postgres_changes", { event:"*", schema:"public", table:"household_members", filter:f }, async () => { await loadMembers(); renderAll(); })
+    .subscribe();
+}
+function teardown(){ if (S.channel){ sb.removeChannel(S.channel); S.channel=null; } }
+
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState === "visible" && S.household){
+    await Promise.all([loadMembers(), loadItems(), loadTodos()]); renderAll();
+  }
+});
+
+// ---------- Login ----------
+let authMode = "login";
+$("auth-seg").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  authMode = b.dataset.mode;
+  [...$("auth-seg").children].forEach(x => x.classList.toggle("on", x===b));
+  $("auth-btn").textContent = authMode==="login" ? "Anmelden" : "Konto erstellen";
+  $("a-pass").autocomplete = authMode==="login" ? "current-password" : "new-password";
+  msg("auth-msg","");
+});
+$("auth-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = $("a-email").value.trim(), password = $("a-pass").value;
+  $("auth-btn").disabled = true; msg("auth-msg","");
+  try{
+    if (authMode === "signup"){
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if (error) throw error;
+      if (!data.session){ msg("auth-msg","Konto erstellt. Bitte die Bestätigungsmail öffnen und danach hier anmelden.","ok"); return; }
+      S.user = data.user;
+    } else {
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      S.user = data.user;
+    }
+    await loadHousehold();
+  } catch(err){ msg("auth-msg", germanError(err)); }
+  finally{ $("auth-btn").disabled = false; }
+});
+
+// ---------- Haushalt einrichten ----------
+$("s-create").addEventListener("click", async () => {
+  const name = $("s-name").value.trim(); if (!name) return msg("setup-msg","Bitte deinen Namen eintragen.");
+  $("s-create").disabled = true;
+  const { error } = await sb.rpc("create_household", { p_name: $("s-hname").value.trim() || "Unser Zuhause", p_display_name: name });
+  $("s-create").disabled = false;
+  if (error) return msg("setup-msg", germanError(error));
+  await loadHousehold(); switchTab("more"); toast("Haushalt angelegt – jetzt Code teilen");
+});
+$("s-join").addEventListener("click", async () => {
+  const name = $("s-name").value.trim(); if (!name) return msg("setup-msg","Bitte deinen Namen eintragen.");
+  const code = $("s-code").value.trim(); if (code.length !== 6) return msg("setup-msg","Der Code hat 6 Zeichen.");
+  $("s-join").disabled = true;
+  const { error } = await sb.rpc("join_household", { p_code: code, p_display_name: name });
+  $("s-join").disabled = false;
+  if (error) return msg("setup-msg", germanError(error));
+  await loadHousehold(); toast("Willkommen im Haushalt 🎉");
+});
+$("s-logout").addEventListener("click", () => sb.auth.signOut());
+
+// ---------- Tabs ----------
+function switchTab(t){
+  S.tab = t;
+  ["today","shop","todo","more"].forEach(x => $("t-"+x).classList.toggle("hidden", x!==t));
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab===t));
+  window.scrollTo(0,0);
+}
+document.querySelector("nav").addEventListener("click", (e) => { const b=e.target.closest("button"); if (b) switchTab(b.dataset.tab); });
+document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.go)));
+
+// ---------- Render ----------
+const nameOf = (uid) => (S.members.find(m => m.user_id===uid)?.display_name) || "";
+const me = () => S.members.find(m => m.user_id===S.user.id);
+function renderAll(){ renderToday(); renderShop(); renderTodos(); renderMore(); renderWhoSelect(); }
+
+function badge(id, n){ const b=$(id); b.textContent=n; b.classList.toggle("hidden", !n); }
+
+function renderToday(){
+  const now = new Date();
+  $("today-date").textContent = now.toLocaleDateString("de-DE",{ weekday:"long", day:"numeric", month:"long" });
+  const h = now.getHours(); const greet = h<11?"Guten Morgen":h<18?"Hallo":"Guten Abend";
+  $("today-hello").textContent = `${greet}${me()?.display_name ? ", "+me().display_name : ""}`;
+  const openItems = S.items.filter(i => !i.done).length;
+  const open = S.todos.filter(t => !t.done);
+  $("tile-shop").textContent = openItems; $("tile-todo").textContent = open.length;
+  badge("b-shop", openItems); badge("b-todo", open.filter(t => t.due_date && t.due_date <= todayISO()).length);
+  const today = todayISO(), week = addDaysISO(7);
+  const due = open.filter(t => t.due_date && t.due_date <= today).sort(byDue);
+  const soon = open.filter(t => t.due_date && t.due_date > today && t.due_date <= week).sort(byDue);
+  $("today-due").innerHTML = due.length ? due.map(todoRow).join("") : `<div class="empty">Nichts fällig 🎉</div>`;
+  $("today-week").innerHTML = soon.length ? soon.map(todoRow).join("") : `<div class="empty">Keine Termine in den nächsten 7 Tagen</div>`;
+}
+const byDue = (a,b) => (a.due_date||"9999") .localeCompare(b.due_date||"9999") || a.created_at.localeCompare(b.created_at);
+
+function renderShop(){
+  const open = S.items.filter(i => !i.done), done = S.items.filter(i => i.done);
+  const groups = CATS.map(c => [c, open.filter(i => i.category===c)]).filter(([,l]) => l.length);
+  const extra = open.filter(i => !CATS.includes(i.category));
+  if (extra.length) groups.push(["Sonstiges", extra]);
+  $("shop-groups").innerHTML = groups.length
+    ? groups.map(([c,l]) => `<h2>${esc(c)}</h2><div class="list">${l.map(shopRow).join("")}</div>`).join("")
+    : `<h2>Liste</h2><div class="list"><div class="empty">Die Liste ist leer 🛒</div></div>`;
+  $("shop-done-wrap").classList.toggle("hidden", !done.length);
+  $("shop-done-n").textContent = done.length;
+  $("shop-done").innerHTML = done.map(shopRow).join("");
+  // Schnellauswahl: häufig genutzte + Standard, ohne bereits offene
+  const freq = store.get("freq", {});
+  const openNames = new Set(open.map(i => i.name.toLowerCase()));
+  const names = [...new Set([...Object.entries(freq).sort((a,b)=>b[1]-a[1]).map(x=>x[0]), ...DEFAULT_QUICK])]
+    .filter(n => !openNames.has(n.toLowerCase())).slice(0,12);
+  $("shop-quick").innerHTML = names.map(n => `<button type="button" data-q="${esc(n)}">+ ${esc(n)}</button>`).join("");
+  $("shop-sub").textContent = open.length ? `${open.length} Artikel offen` : "Gemeinsame Liste – Änderungen erscheinen sofort beim anderen.";
+}
+function shopRow(i){
+  return `<div class="row ${i.done?"done":""}" data-id="${i.id}">
+    <button class="check ${i.done?"on":""}" data-act="toggle-item" aria-label="Abhaken"></button>
+    <div class="main"><span class="title">${esc(i.name)}</span>${i.quantity?`<span class="qty">${esc(i.quantity)}</span>`:""}</div>
+    <button class="del" data-act="del-item" aria-label="Löschen">×</button></div>`;
+}
+
+function renderWhoSelect(){
+  const sel = $("todo-who"); const cur = sel.value;
+  sel.innerHTML = `<option value="">Beide</option>` + S.members.map(m => `<option value="${m.user_id}">${esc(m.user_id===S.user.id?"Mich":m.display_name)}</option>`).join("");
+  if ([...sel.options].some(o => o.value===cur)) sel.value = cur;
+}
+function renderTodos(){
+  let list = S.todos;
+  if (S.todoFilter==="done") list = list.filter(t => t.done).sort((a,b)=>(b.done_at||"").localeCompare(a.done_at||""));
+  else {
+    list = list.filter(t => !t.done);
+    if (S.todoFilter==="me") list = list.filter(t => !t.assigned_to || t.assigned_to===S.user.id);
+    list = list.sort(byDue);
+  }
+  $("todo-list").innerHTML = list.length ? list.map(todoRow).join("") :
+    `<div class="empty">${S.todoFilter==="done" ? "Noch nichts erledigt" : "Keine offenen Aufgaben 🎉"}</div>`;
+}
+function todoRow(t){
+  const chips = [];
+  if (t.due_date){
+    const today = todayISO();
+    const cls = !t.done && t.due_date < today ? "over" : !t.done && t.due_date === today ? "due" : "";
+    const label = t.due_date === today ? "Heute" : t.due_date === addDaysISO(1) ? "Morgen" : fmtDate(t.due_date);
+    chips.push(`<span class="chip ${cls}">${cls==="over"?"Überfällig · ":""}${esc(label)}</span>`);
+  }
+  chips.push(`<span class="chip">${t.assigned_to ? (t.assigned_to===S.user.id ? "Ich" : esc(nameOf(t.assigned_to))) : "Beide"}</span>`);
+  if (t.is_private) chips.push(`<span class="chip">🔒 privat</span>`);
+  return `<div class="row ${t.done?"done":""}" data-id="${t.id}">
+    <button class="check ${t.done?"on":""}" data-act="toggle-todo" aria-label="Erledigt"></button>
+    <div class="main"><div class="title">${esc(t.title)}</div><div class="meta">${chips.join("")}</div></div>
+    <button class="del" data-act="del-todo" aria-label="Löschen">×</button></div>`;
+}
+function renderMore(){
+  $("m-hname").textContent = S.household?.name || "";
+  $("m-members").textContent = "Mitglieder: " + S.members.map(m => m.display_name).join(", ");
+  $("m-code").textContent = S.household?.invite_code || "––––––";
+  $("m-name").value = me()?.display_name || "";
+  $("m-email").textContent = "Angemeldet als " + (S.user?.email || "");
+}
+
+// ---------- Einkauf: Aktionen ----------
+CATS.forEach(c => $("shop-cat").insertAdjacentHTML("beforeend", `<option>${esc(c)}</option>`));
+$("shop-cat").insertAdjacentHTML("afterbegin", `<option value="">Kategorie automatisch</option>`);
+$("shop-cat").value = "";
+async function addItem(raw){
+  if (!raw.trim()) return;
+  const { name, qty } = parseItem(raw);
+  const manual = $("shop-cat").value;
+  const category = manual || guessCat(name) || "Sonstiges";
+  if (manual){ const mem = store.get("catMemory", {}); mem[name.toLowerCase()] = manual; store.set("catMemory", mem); }
+  const freq = store.get("freq", {}); freq[name] = (freq[name]||0)+1; store.set("freq", freq);
+  const tmp = { id:"tmp-"+Math.random(), household_id:S.household.id, name, quantity:qty, category, done:false, created_at:new Date().toISOString() };
+  S.items.push(tmp); renderShop(); renderToday();
+  const { error } = await sb.from("shopping_items").insert({ household_id:S.household.id, name, quantity:qty, category });
+  if (error){ toast(germanError(error)); }
+  await loadItems(); renderShop(); renderToday();
+}
+$("shop-form").addEventListener("submit", async (e) => { e.preventDefault(); const v=$("shop-input").value; $("shop-input").value=""; await addItem(v); $("shop-cat").value=""; });
+$("shop-quick").addEventListener("click", (e) => { const b=e.target.closest("[data-q]"); if (b) addItem(b.dataset.q); });
+$("shop-clear").addEventListener("click", async () => {
+  const ids = S.items.filter(i => i.done).map(i => i.id); if (!ids.length) return;
+  S.items = S.items.filter(i => !i.done); renderShop(); renderToday();
+  const { error } = await sb.from("shopping_items").delete().in("id", ids);
+  if (error) toast(germanError(error));
+});
+
+// ---------- To-dos: Aktionen ----------
+$("todo-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const title = $("todo-input").value.trim(); if (!title) return;
+  const row = { household_id:S.household.id, title, due_date:$("todo-due").value || null, assigned_to:$("todo-who").value || null, is_private:$("todo-private").checked, created_by:S.user.id };
+  $("todo-input").value=""; $("todo-due").value=""; $("todo-private").checked=false;
+  S.todos.push({ ...row, id:"tmp-"+Math.random(), done:false, created_at:new Date().toISOString() }); renderTodos(); renderToday();
+  const { error } = await sb.from("todos").insert(row);
+  if (error) toast(germanError(error));
+  await loadTodos(); renderTodos(); renderToday();
+});
+$("todo-filter").addEventListener("click", (e) => {
+  const b=e.target.closest("button"); if (!b) return;
+  S.todoFilter = b.dataset.f; [...$("todo-filter").children].forEach(x => x.classList.toggle("on", x===b)); renderTodos();
+});
+
+// ---------- Listen-Klicks (abhaken / löschen) ----------
+document.addEventListener("click", async (e) => {
+  const btn = e.target.closest("[data-act]"); if (!btn) return;
+  const id = btn.closest(".row")?.dataset.id; if (!id || id.startsWith("tmp-")) return;
+  const act = btn.dataset.act;
+  if (act==="toggle-item"){
+    const it = S.items.find(i => i.id===id); it.done = !it.done; renderShop(); renderToday();
+    const { error } = await sb.from("shopping_items").update({ done:it.done, done_at:it.done?new Date().toISOString():null }).eq("id", id);
+    if (error) toast(germanError(error));
+  } else if (act==="del-item"){
+    S.items = S.items.filter(i => i.id!==id); renderShop(); renderToday();
+    const { error } = await sb.from("shopping_items").delete().eq("id", id); if (error) toast(germanError(error));
+  } else if (act==="toggle-todo"){
+    const t = S.todos.find(x => x.id===id); t.done = !t.done; t.done_at = t.done ? new Date().toISOString() : null; renderTodos(); renderToday();
+    const { error } = await sb.from("todos").update({ done:t.done, done_at:t.done_at }).eq("id", id);
+    if (error) toast(germanError(error));
+  } else if (act==="del-todo"){
+    if (!confirm("Aufgabe löschen?")) return;
+    S.todos = S.todos.filter(x => x.id!==id); renderTodos(); renderToday();
+    const { error } = await sb.from("todos").delete().eq("id", id); if (error) toast(germanError(error));
+  }
+});
+
+// ---------- Mehr ----------
+$("m-share").addEventListener("click", async () => {
+  const text = `Tritt unserem Haushalt in der Zuhause-App bei 🏡\n\n1. ${new URL("./", location.href).href} in Safari öffnen\n2. Teilen → „Zum Home-Bildschirm“\n3. Registrieren und Code eingeben: ${S.household.invite_code}`;
+  if (navigator.share){ try{ await navigator.share({ text }); }catch{} }
+  else { try{ await navigator.clipboard.writeText(text); toast("Einladung kopiert"); }catch{ toast("Code: "+S.household.invite_code); } }
+});
+$("m-name-save").addEventListener("click", async () => {
+  const v = $("m-name").value.trim(); if (!v) return;
+  const { error } = await sb.from("household_members").update({ display_name:v }).eq("household_id", S.household.id).eq("user_id", S.user.id);
+  if (error) return toast(germanError(error));
+  await loadMembers(); renderAll(); toast("Gespeichert");
+});
+$("m-logout").addEventListener("click", () => { if (confirm("Wirklich abmelden?")) sb.auth.signOut(); });
+
+// ---------- Service Worker ----------
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+boot().catch(err => { show("v-auth"); msg("auth-msg", germanError(err)); });
+</script>
+</body>
+</html>
