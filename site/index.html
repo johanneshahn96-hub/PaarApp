@@ -579,7 +579,7 @@ document.addEventListener("click", async (e) => {
 
 // ---------- Mehr ----------
 $("m-share").addEventListener("click", async () => {
-  const text = `Tritt unserem Haushalt in der Zuhause-App bei 🏡\n\n1. ${location.origin} in Safari öffnen\n2. Teilen → „Zum Home-Bildschirm“\n3. Registrieren und Code eingeben: ${S.household.invite_code}`;
+  const text = `Tritt unserem Haushalt in der Zuhause-App bei 🏡\n\n1. ${new URL("./", location.href).href} in Safari öffnen\n2. Teilen → „Zum Home-Bildschirm“\n3. Registrieren und Code eingeben: ${S.household.invite_code}`;
   if (navigator.share){ try{ await navigator.share({ text }); }catch{} }
   else { try{ await navigator.clipboard.writeText(text); toast("Einladung kopiert"); }catch{ toast("Code: "+S.household.invite_code); } }
 });
