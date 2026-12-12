@@ -149,6 +149,7 @@ revoke all on function public.create_household(text, text) from public, anon;
 revoke all on function public.join_household(text, text) from public, anon;
 grant execute on function public.create_household(text, text) to authenticated;
 grant execute on function public.join_household(text, text) to authenticated;
+revoke all on function public.is_member(uuid) from public, anon;
 grant execute on function public.is_member(uuid) to authenticated;
 
 grant select, update on public.households to authenticated;
