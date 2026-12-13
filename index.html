@@ -110,6 +110,12 @@
   .sheet{background:var(--bg);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 16px calc(var(--safe-bottom) + 18px);max-height:90dvh;overflow:auto}
   .sheet h3{margin:4px 2px 8px;font-size:20px}
   .row.tap{cursor:pointer}
+  .gear{position:absolute;right:16px;top:calc(var(--safe-top) + 14px);border:0;background:#fff;border-radius:999px;width:42px;height:42px;display:grid;place-items:center;box-shadow:0 1px 0 var(--line);font-size:20px}
+  .back{border:0;background:transparent;color:var(--brand);font-weight:600;padding:6px 0;font-size:16px}
+  .lrow .ico{font-size:22px;width:30px;text-align:center;flex:none}
+  .lrow .cnt{color:var(--muted);font-size:14px;flex:none}
+  a.chip{text-decoration:none;color:var(--brand);background:var(--brand-soft)}
+  .hint{font-size:13px;color:var(--muted);margin:6px 2px 0}
   .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--safe-bottom) + 80px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:90vw}
   .install{background:var(--accent-soft);color:#7A3B2A;border-radius:var(--radius);padding:12px 14px;font-size:14px;margin-bottom:12px}
 </style>
@@ -161,7 +167,8 @@
 <!-- App -->
 <div id="v-app" class="hidden">
   <!-- Heute -->
-  <section id="t-today" class="wrap">
+  <section id="t-today" class="wrap" style="position:relative">
+    <button class="gear" id="go-settings" aria-label="Einstellungen">⚙️</button>
     <div id="install-hint" class="install hidden">Tipp: In Safari auf <b>Teilen</b> → <b>Zum Home-Bildschirm</b> tippen. Dann startet die App im Vollbild.</div>
     <p class="sub" id="today-date" style="margin:0"></p>
     <h1 id="today-hello">Hallo</h1>
@@ -195,6 +202,7 @@
       <input id="shop-input" type="text" placeholder="z. B. 2 Milch" enterkeyhint="done">
       <button class="btn" type="submit" aria-label="Hinzufügen">+</button>
     </form>
+    <p class="hint">🎤 Tipp: Mikrofon auf der Tastatur nutzen. „Milch, Eier und Brot“ wird zu 3 Artikeln.</p>
     <select id="shop-cat" style="margin-top:8px"></select>
     <div class="quick" id="shop-quick"></div>
     <div id="shop-groups"></div>
@@ -266,9 +274,39 @@
     <div class="list" id="cost-history"></div>
   </section>
 
+  <!-- Listen -->
+  <section id="t-lists" class="wrap hidden">
+    <div id="lists-overview">
+      <h1>Listen</h1>
+      <p class="sub">Warenkorb, Bucket-Liste, Packlisten – gemeinsam oder privat 🔒.</p>
+      <h2>Listen</h2>
+      <div class="list" id="lists-normal"></div>
+      <div style="margin-top:10px"><button class="btn secondary" id="list-new">+ Neue Liste</button></div>
+      <h2>Packlisten – Reisen</h2>
+      <div class="list" id="lists-trips"></div>
+      <div style="margin-top:10px"><button class="btn secondary" id="trip-new">+ Neue Reise aus Vorlage</button></div>
+      <h2>Packlisten – Vorlagen</h2>
+      <div class="list" id="lists-templates"></div>
+      <div style="margin-top:10px"><button class="btn ghost" id="tpl-new" style="width:100%">+ Neue Vorlage</button></div>
+    </div>
+    <div id="list-detail" class="hidden">
+      <button class="back" id="list-back">‹ Listen</button>
+      <h1 id="ld-title"></h1>
+      <p class="sub" id="ld-sub"></p>
+      <form id="ld-form" class="addbar" autocomplete="off">
+        <input id="ld-input" type="text" placeholder="Neuer Eintrag" enterkeyhint="done">
+        <button class="btn" type="submit" aria-label="Hinzufügen">+</button>
+      </form>
+      <p class="hint">Details wie Notiz, Link oder Preis: Eintrag antippen.</p>
+      <div class="list" id="ld-items" style="margin-top:12px"></div>
+      <div class="stack" style="margin-top:14px" id="ld-actions"></div>
+    </div>
+  </section>
+
   <!-- Mehr -->
   <section id="t-more" class="wrap hidden">
-    <h1>Mehr</h1>
+    <button class="back" data-go="today">‹ Zurück</button>
+    <h1>Einstellungen</h1>
     <h2>Haushalt</h2>
     <div class="card stack">
       <div style="font-weight:600" id="m-hname"></div>
@@ -295,7 +333,7 @@
       <div class="sub" style="margin:0" id="m-email"></div>
       <button class="btn danger" id="m-logout">Abmelden</button>
     </div>
-    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 0.6 · Kosten-Aufteilung</p>
+    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 0.7 · Listen</p>
   </section>
 
   <nav>
@@ -310,8 +348,8 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3 7 14h5l-1 7 7-11h-5l1-7z"/></svg>Haushalt<span class="badge hidden" id="b-chores"></span></button>
       <button data-tab="cost">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/><path d="M7 15h3"/></svg>Kosten</button>
-      <button data-tab="more">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>Mehr</button>
+      <button data-tab="lists">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg>Listen</button>
     </div>
   </nav>
 </div>
@@ -347,7 +385,7 @@ function germanError(e){
 }
 
 // ---------- Zustand ----------
-const S = { user:null, household:null, members:[], items:[], todos:[], expenses:[], settlements:[], chores:[], tab:"today", todoFilter:"all", channel:null };
+const S = { user:null, household:null, members:[], items:[], todos:[], expenses:[], settlements:[], chores:[], lists:[], listItems:[], openList:null, tab:"today", todoFilter:"all", channel:null };
 
 // ---------- Kategorien Einkauf (Reihenfolge = Weg durch den Markt) ----------
 const CATS = ["Obst & Gemüse","Brot & Backwaren","Kühlregal","Fleisch & Fisch","Tiefkühl","Vorrat","Süßes & Snacks","Getränke","Drogerie","Haushalt","Hund","Sonstiges"];
@@ -398,7 +436,7 @@ async function loadHousehold(){
   if (error){ show("v-setup"); msg("setup-msg", germanError(error)); return; }
   if (!data || !data.length){ show("v-setup"); return; }
   S.household = data[0].households;
-  await Promise.all([loadMembers(), loadItems(), loadTodos(), loadCosts(), loadChores()]);
+  await Promise.all([loadMembers(), loadItems(), loadTodos(), loadCosts(), loadChores(), loadLists()]);
   subscribe();
   show("v-app");
   renderAll();
@@ -421,6 +459,13 @@ async function loadCosts(){
   ]);
   if (!e.error) S.expenses = e.data; if (!st.error) S.settlements = st.data;
 }
+async function loadLists(){
+  const [l, i] = await Promise.all([
+    sb.from("lists").select("*").eq("household_id", S.household.id).order("created_at"),
+    sb.from("list_items").select("*").eq("household_id", S.household.id).order("created_at")
+  ]);
+  if (!l.error) S.lists = l.data; if (!i.error) S.listItems = i.data;
+}
 async function loadChores(){
   const { data, error } = await sb.from("chores").select("*").eq("household_id", S.household.id).order("next_due").order("title");
   if (!error) S.chores = data;
@@ -436,6 +481,8 @@ function subscribe(){
   S.channel = sb.channel("hh-"+S.household.id)
     .on("postgres_changes", { event:"*", schema:"public", table:"shopping_items", filter:f }, async () => { await loadItems(); renderShop(); renderToday(); })
     .on("postgres_changes", { event:"*", schema:"public", table:"todos", filter:f }, async () => { await loadTodos(); renderTodos(); renderToday(); })
+    .on("postgres_changes", { event:"*", schema:"public", table:"lists", filter:f }, async () => { await loadLists(); renderLists(); })
+    .on("postgres_changes", { event:"*", schema:"public", table:"list_items", filter:f }, async () => { await loadLists(); renderLists(); })
     .on("postgres_changes", { event:"*", schema:"public", table:"chores", filter:f }, async () => { await loadChores(); renderChores(); renderToday(); })
     .on("postgres_changes", { event:"*", schema:"public", table:"expenses", filter:f }, async () => { await loadCosts(); renderCosts(); })
     .on("postgres_changes", { event:"*", schema:"public", table:"settlements", filter:f }, async () => { await loadCosts(); renderCosts(); })
@@ -446,7 +493,7 @@ function teardown(){ if (S.channel){ sb.removeChannel(S.channel); S.channel=null
 
 document.addEventListener("visibilitychange", async () => {
   if (document.visibilityState === "visible" && S.household){
-    await Promise.all([loadMembers(), loadItems(), loadTodos(), loadCosts(), loadChores()]); renderAll(); loadCalendar();
+    await Promise.all([loadMembers(), loadItems(), loadTodos(), loadCosts(), loadChores(), loadLists()]); renderAll(); loadCalendar();
   }
 });
 
@@ -503,17 +550,18 @@ $("s-logout").addEventListener("click", () => sb.auth.signOut());
 // ---------- Tabs ----------
 function switchTab(t){
   S.tab = t;
-  ["today","shop","todo","chores","cost","more"].forEach(x => $("t-"+x).classList.toggle("hidden", x!==t));
+  ["today","shop","todo","chores","cost","lists","more"].forEach(x => $("t-"+x).classList.toggle("hidden", x!==t));
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab===t));
   window.scrollTo(0,0);
 }
 document.querySelector("nav").addEventListener("click", (e) => { const b=e.target.closest("button"); if (b) switchTab(b.dataset.tab); });
 document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.go)));
+$("go-settings").addEventListener("click", () => switchTab("more"));
 
 // ---------- Render ----------
 const nameOf = (uid) => (S.members.find(m => m.user_id===uid)?.display_name) || "";
 const me = () => S.members.find(m => m.user_id===S.user.id);
-function renderAll(){ renderToday(); renderShop(); renderTodos(); renderChores(); renderCosts(); renderMore(); renderWhoSelect(); }
+function renderAll(){ renderToday(); renderShop(); renderTodos(); renderChores(); renderCosts(); renderLists(); renderMore(); renderWhoSelect(); }
 
 function badge(id, n){ const b=$(id); b.textContent=n; b.classList.toggle("hidden", !n); }
 
@@ -619,7 +667,9 @@ async function addItem(raw){
   if (error){ toast(germanError(error)); }
   await loadItems(); renderShop(); renderToday();
 }
-$("shop-form").addEventListener("submit", async (e) => { e.preventDefault(); const v=$("shop-input").value; $("shop-input").value=""; await addItem(v); $("shop-cat").value=""; });
+// Mehrere Einträge auf einmal: „Milch, Eier und Brot“ → 3 Einträge
+const splitMulti = (t) => t.split(/\s*(?:,|;|\n|\s+und\s+|\s+sowie\s+)\s*/i).map(x => x.replace(/[.!]+$/,"").trim()).filter(Boolean);
+$("shop-form").addEventListener("submit", async (e) => { e.preventDefault(); const v=$("shop-input").value; $("shop-input").value=""; for (const part of splitMulti(v)) await addItem(part); $("shop-cat").value=""; });
 $("shop-quick").addEventListener("click", (e) => { const b=e.target.closest("[data-q]"); if (b) addItem(b.dataset.q); });
 $("shop-clear").addEventListener("click", async () => {
   const ids = S.items.filter(i => i.done).map(i => i.id); if (!ids.length) return;
@@ -646,6 +696,7 @@ $("todo-filter").addEventListener("click", (e) => {
 
 // ---------- Listen-Klicks (abhaken / löschen) ----------
 document.addEventListener("click", async (e) => {
+  if (e.target.closest("[data-stop]")) return;
   const btn = e.target.closest("[data-act]"); if (!btn) return;
   const id = btn.closest(".row")?.dataset.id; if (!id || id.startsWith("tmp-")) return;
   const act = btn.dataset.act;
@@ -660,6 +711,12 @@ document.addEventListener("click", async (e) => {
     const t = S.todos.find(x => x.id===id); t.done = !t.done; t.done_at = t.done ? new Date().toISOString() : null; renderTodos(); renderToday();
     const { error } = await sb.from("todos").update({ done:t.done, done_at:t.done_at }).eq("id", id);
     if (error) toast(germanError(error));
+  } else if (act==="toggle-li"){
+    const i = S.listItems.find(x => x.id===id); if (!i) return; i.done = !i.done; renderListDetail(); renderLists();
+    const { error } = await sb.from("list_items").update({ done:i.done, done_at:i.done?new Date().toISOString():null }).eq("id", id);
+    if (error) toast(germanError(error));
+  } else if (act==="edit-li"){
+    const i = S.listItems.find(x => x.id===id); if (i) openItemSheet(i);
   } else if (act==="done-chore"){
     const c = S.chores.find(x => x.id===id); if (!c) return;
     btn.classList.add("on");
@@ -797,6 +854,124 @@ function openChoreSheet(c){
     close(); await loadChores(); renderChores(); renderToday();
   };
 }
+
+// ---------- Listen ----------
+const itemsOf = (lid) => S.listItems.filter(i => i.list_id === lid);
+function listRow(l){
+  const its = itemsOf(l.id); const open = its.filter(i => !i.done).length;
+  const cnt = l.kind==="template" ? `${its.length} Einträge` : l.kind==="trip" ? `${its.length-open}/${its.length} gepackt` : `${open} offen`;
+  return `<div class="row tap lrow" data-list="${l.id}"><span class="ico">${esc(l.icon || (l.kind==="trip"?"🧳":l.kind==="template"?"📋":"📝"))}</span>
+    <div class="main"><div class="title">${esc(l.title)}${l.is_private?" 🔒":""}</div></div><span class="cnt">${cnt} ›</span></div>`;
+}
+function renderLists(){
+  const by = (k) => S.lists.filter(l => l.kind===k);
+  $("lists-normal").innerHTML = by("normal").map(listRow).join("") || `<div class="empty">Noch keine Listen</div>`;
+  $("lists-trips").innerHTML = by("trip").map(listRow).join("") || `<div class="empty">Keine Reise geplant</div>`;
+  $("lists-templates").innerHTML = by("template").map(listRow).join("") || `<div class="empty">Keine Vorlagen</div>`;
+  if (S.openList){ if (S.lists.some(l => l.id===S.openList)) renderListDetail(); else closeList(); }
+}
+function openList(id){ S.openList = id; $("lists-overview").classList.add("hidden"); $("list-detail").classList.remove("hidden"); renderListDetail(); window.scrollTo(0,0); }
+function closeList(){ S.openList = null; $("list-detail").classList.add("hidden"); $("lists-overview").classList.remove("hidden"); }
+$("list-back").addEventListener("click", closeList);
+document.addEventListener("click", (e) => { const r = e.target.closest("[data-list]"); if (r) openList(r.dataset.list); });
+function itemRow(i, l){
+  const chips = [];
+  if (i.note) chips.push(`<span class="chip">${esc(i.note)}</span>`);
+  if (i.price != null) chips.push(`<span class="chip">${eur(i.price)}</span>`);
+  if (i.url) chips.push(`<a class="chip" href="${esc(/^https?:\/\//i.test(i.url)?i.url:"https://"+i.url)}" target="_blank" rel="noopener" data-stop>🔗 Link</a>`);
+  const check = l.kind==="template" ? `<span class="ico" style="font-size:16px;width:26px;text-align:center">•</span>` : `<button class="check ${i.done?"on":""}" data-act="toggle-li" aria-label="Abhaken"></button>`;
+  return `<div class="row tap ${i.done?"done":""}" data-id="${i.id}">${check}
+    <div class="main" data-act="edit-li"><div class="title">${esc(i.title)}</div>${chips.length?`<div class="meta">${chips.join("")}</div>`:""}</div></div>`;
+}
+function renderListDetail(){
+  const l = S.lists.find(x => x.id===S.openList); if (!l) return;
+  const its = itemsOf(l.id); const open = its.filter(i => !i.done), done = its.filter(i => i.done);
+  $("ld-title").textContent = `${l.icon ? l.icon+" " : ""}${l.title}${l.is_private?" 🔒":""}`;
+  const sum = its.filter(i => !i.done && i.price != null).reduce((a,i) => a+Number(i.price), 0);
+  $("ld-sub").textContent = l.kind==="template" ? "Vorlage – daraus startet ihr für jede Reise eine eigene Packliste."
+    : l.kind==="trip" ? `${done.length} von ${its.length} gepackt` : `${open.length} offen${sum ? " · Summe " + eur(sum) : ""}${l.is_private ? " · nur für dich sichtbar" : ""}`;
+  const ordered = l.kind==="template" ? its : [...open, ...done];
+  $("ld-items").innerHTML = ordered.length ? ordered.map(i => itemRow(i, l)).join("") : `<div class="empty">Noch leer</div>`;
+  const acts = [];
+  if (l.kind==="template") acts.push(`<button class="btn" data-la="start">🧳 Reise mit dieser Vorlage starten</button>`);
+  if (l.kind!=="template" && done.length) acts.push(`<button class="btn secondary" data-la="${l.kind==="trip"?"reset":"clear"}">${l.kind==="trip"?"Alle Haken entfernen":"Erledigte entfernen"}</button>`);
+  acts.push(`<button class="btn ghost" data-la="rename" style="width:100%">Umbenennen</button>`);
+  acts.push(`<button class="btn danger" data-la="delete">${l.kind==="trip"?"Reise löschen":l.kind==="template"?"Vorlage löschen":"Liste löschen"}</button>`);
+  $("ld-actions").innerHTML = acts.join("");
+}
+$("ld-form").addEventListener("submit", async (e) => {
+  e.preventDefault(); const l = S.lists.find(x => x.id===S.openList); if (!l) return;
+  const parts = splitMulti($("ld-input").value); $("ld-input").value = ""; if (!parts.length) return;
+  const rows = parts.map(t => ({ list_id:l.id, household_id:S.household.id, title:t.charAt(0).toUpperCase()+t.slice(1) }));
+  S.listItems.push(...rows.map(r => ({ ...r, id:"tmp-"+Math.random(), done:false, created_at:new Date().toISOString() }))); renderListDetail();
+  const { error } = await sb.from("list_items").insert(rows); if (error) toast(germanError(error));
+  await loadLists(); renderLists();
+});
+$("ld-actions").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-la]"); if (!b) return; const l = S.lists.find(x => x.id===S.openList); if (!l) return;
+  const a = b.dataset.la; let error = null;
+  if (a==="start"){ return openTripSheet(l.id); }
+  if (a==="clear"){ ({ error } = await sb.from("list_items").delete().eq("list_id", l.id).eq("done", true)); }
+  if (a==="reset"){ ({ error } = await sb.from("list_items").update({ done:false, done_at:null }).eq("list_id", l.id)); }
+  if (a==="rename"){ const t = prompt("Neuer Name", l.title); if (!t || !t.trim()) return; ({ error } = await sb.from("lists").update({ title:t.trim() }).eq("id", l.id)); }
+  if (a==="delete"){ if (!confirm(`„${l.title}“ mit allen Einträgen löschen?`)) return; ({ error } = await sb.from("lists").delete().eq("id", l.id)); if (!error) closeList(); }
+  if (error) return toast(germanError(error));
+  await loadLists(); renderLists();
+});
+function sheet(html){
+  const bg = document.createElement("div"); bg.className = "sheet-bg"; bg.innerHTML = `<div class="sheet">${html}</div>`;
+  document.body.appendChild(bg); bg.addEventListener("click", (e) => { if (e.target === bg) bg.remove(); });
+  bg.querySelectorAll("[data-close]").forEach(x => x.onclick = () => bg.remove());
+  return bg;
+}
+function openNewListSheet(kind){
+  const bg = sheet(`<h3>${kind==="template"?"Neue Packlisten-Vorlage":"Neue Liste"}</h3>
+    <label>Name</label><input id="nl-title" type="text" placeholder="${kind==="template"?"z. B. Skiurlaub":"z. B. Geschenkideen"}">
+    <label>Symbol (optional)</label><input id="nl-icon" type="text" maxlength="4" placeholder="z. B. 🎁">
+    <label class="toggle" style="margin-top:12px;color:var(--ink);font-size:16px">🔒 Privat – nur ich sehe sie<input id="nl-private" type="checkbox"></label>
+    <div class="stack" style="margin-top:14px"><button class="btn" id="nl-save">Anlegen</button><button class="btn ghost" data-close style="width:100%">Abbrechen</button></div>`);
+  bg.querySelector("#nl-save").onclick = async () => {
+    const title = bg.querySelector("#nl-title").value.trim(); if (!title) return toast("Bitte einen Namen eingeben");
+    const { data, error } = await sb.from("lists").insert({ household_id:S.household.id, kind, title, icon:bg.querySelector("#nl-icon").value.trim()||null, is_private:bg.querySelector("#nl-private").checked, created_by:S.user.id }).select().single();
+    if (error) return toast(germanError(error));
+    bg.remove(); await loadLists(); renderLists(); openList(data.id);
+  };
+}
+function openTripSheet(preset){
+  const tpls = S.lists.filter(l => l.kind==="template"); if (!tpls.length) return toast("Erst eine Vorlage anlegen");
+  const bg = sheet(`<h3>Neue Reise</h3>
+    <label>Vorlage</label><select id="nt-tpl">${tpls.map(t => `<option value="${t.id}" ${t.id===preset?"selected":""}>${esc((t.icon?t.icon+" ":"")+t.title)}</option>`).join("")}</select>
+    <label>Name der Reise</label><input id="nt-title" type="text" placeholder="z. B. Ostsee Juli">
+    <div class="stack" style="margin-top:14px"><button class="btn" id="nt-save">Packliste erstellen</button><button class="btn ghost" data-close style="width:100%">Abbrechen</button></div>`);
+  bg.querySelector("#nt-save").onclick = async () => {
+    const tpl = bg.querySelector("#nt-tpl").value; const t = S.lists.find(x => x.id===tpl);
+    const { data, error } = await sb.rpc("create_trip_from_template", { p_template:tpl, p_title:bg.querySelector("#nt-title").value.trim() || t.title });
+    if (error) return toast(germanError(error));
+    bg.remove(); await loadLists(); renderLists(); openList(data);
+  };
+}
+function openItemSheet(i){
+  const bg = sheet(`<h3>Eintrag bearbeiten</h3>
+    <label>Name</label><input id="ie-title" type="text" value="${esc(i.title)}">
+    <label>Notiz (z. B. für wen, Größe, Farbe)</label><input id="ie-note" type="text" value="${esc(i.note||"")}">
+    <label>Link</label><input id="ie-url" type="text" inputmode="url" placeholder="https://…" value="${esc(i.url||"")}">
+    <label>Preis (€)</label><input id="ie-price" type="text" inputmode="decimal" placeholder="0,00" value="${i.price!=null?String(i.price).replace(".",","):""}">
+    <div class="stack" style="margin-top:14px"><button class="btn" id="ie-save">Speichern</button><button class="btn danger" id="ie-del">Eintrag löschen</button><button class="btn ghost" data-close style="width:100%">Abbrechen</button></div>`);
+  bg.querySelector("#ie-save").onclick = async () => {
+    const pr = bg.querySelector("#ie-price").value.trim(); const price = pr ? Number(pr.replace(/\./g,"").replace(",", ".")) : null;
+    if (pr && !(price >= 0)) return toast("Preis bitte als Zahl eingeben");
+    const { error } = await sb.from("list_items").update({ title:bg.querySelector("#ie-title").value.trim() || i.title, note:bg.querySelector("#ie-note").value.trim()||null, url:bg.querySelector("#ie-url").value.trim()||null, price }).eq("id", i.id);
+    if (error) return toast(germanError(error));
+    bg.remove(); await loadLists(); renderLists();
+  };
+  bg.querySelector("#ie-del").onclick = async () => {
+    const { error } = await sb.from("list_items").delete().eq("id", i.id); if (error) return toast(germanError(error));
+    bg.remove(); await loadLists(); renderLists();
+  };
+}
+$("list-new").addEventListener("click", () => openNewListSheet("normal"));
+$("tpl-new").addEventListener("click", () => openNewListSheet("template"));
+$("trip-new").addEventListener("click", () => openTripSheet());
 
 // ---------- Kosten ----------
 const eur = (n) => Number(n).toLocaleString("de-DE", { style:"currency", currency:"EUR" });
