@@ -253,7 +253,8 @@
       <div class="opts">
         <div><label for="cost-amount" style="margin-top:4px">Betrag (€)</label><input id="cost-amount" type="text" inputmode="decimal" placeholder="0,00"></div>
         <div><label for="cost-who" style="margin-top:4px">Bezahlt von</label><select id="cost-who"></select></div>
-        <div class="full"><label for="cost-date" style="margin-top:4px">Datum</label><input id="cost-date" type="date"></div>
+        <div><label for="cost-date" style="margin-top:4px">Datum</label><input id="cost-date" type="date"></div>
+        <div><label for="cost-split" style="margin-top:4px">Aufteilung</label><select id="cost-split"></select></div>
         <button class="btn full" type="submit">Ausgabe eintragen</button>
       </div>
     </form>
@@ -294,7 +295,7 @@
       <div class="sub" style="margin:0" id="m-email"></div>
       <button class="btn danger" id="m-logout">Abmelden</button>
     </div>
-    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 0.5.1 · Haushalt</p>
+    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 0.6 · Kosten-Aufteilung</p>
   </section>
 
   <nav>
@@ -804,17 +805,20 @@ function renderCosts(){
   sel.innerHTML = S.members.map(m => `<option value="${m.user_id}">${esc(m.user_id===S.user.id ? m.display_name+" (ich)" : m.display_name)}</option>`).join("");
   sel.value = [...sel.options].some(o => o.value===cur) ? cur : S.user.id;
   if (!$("cost-date").value) $("cost-date").value = todayISO();
+  renderSplitOptions();
   const open = S.expenses.filter(x => !x.settlement_id);
   $("cost-table").innerHTML = open.length ? `<table class="ctable"><colgroup><col style="width:52px"><col><col style="width:24%"><col style="width:82px"><col style="width:30px"></colgroup><thead><tr><th>Datum</th><th>Was</th><th>Wer</th><th class="r">Betrag</th><th></th></tr></thead><tbody>${
-    open.map(x => `<tr class="row" data-id="${x.id}" style="display:table-row"><td class="d">${new Date(x.spent_on+"T12:00:00").toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})}</td><td>${esc(x.title)}</td><td>${esc(nameOf(x.paid_by))}</td><td class="r">${eur(x.amount)}</td><td class="r"><button class="del" data-act="del-cost" aria-label="Löschen">×</button></td></tr>`).join("")
+    open.map(x => `<tr class="row" data-id="${x.id}" style="display:table-row"><td class="d">${new Date(x.spent_on+"T12:00:00").toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})}</td><td>${esc(x.title)}${x.split==="other" ? `<div class="meta"><span class="chip due">ganz für ${esc(otherName(x.paid_by))}</span></div>` : ""}</td><td>${esc(nameOf(x.paid_by))}</td><td class="r">${eur(x.amount)}</td><td class="r"><button class="del" data-act="del-cost" aria-label="Löschen">×</button></td></tr>`).join("")
   }</tbody></table>` : `<div class="list"><div class="empty">Keine offenen Ausgaben</div></div>`;
   const sums = S.members.map(m => [m, open.filter(x => x.paid_by===m.user_id).reduce((a,x)=>a+Number(x.amount),0)]);
   const total = sums.reduce((a,[,v])=>a+v,0);
   let owe = "";
   if (sums.length === 2 && total > 0){
-    const [[m1,v1],[m2,v2]] = sums; const diff = Math.round((v1-v2)/2*100)/100;
+    const [[m1],[m2]] = sums;
+    const credit = (uid) => open.filter(x => x.paid_by===uid).reduce((a,x) => a + (x.split==="other" ? Number(x.amount) : Number(x.amount)/2), 0);
+    const diff = Math.round((credit(m1.user_id) - credit(m2.user_id))*100)/100;
     owe = diff === 0 ? `<div class="owe">Ihr seid quitt ✓</div>` :
-      `<div class="owe">${esc(diff>0?m2.display_name:m1.display_name)} zahlt ${esc(diff>0?m1.display_name:m2.display_name)} ${eur(Math.abs(diff))}</div><div class="sub" style="margin:6px 2px 0;font-size:13px">Berechnet bei 50/50-Aufteilung</div>`;
+      `<div class="owe">${esc(diff>0?m2.display_name:m1.display_name)} zahlt ${esc(diff>0?m1.display_name:m2.display_name)} ${eur(Math.abs(diff))}</div><div class="sub" style="margin:6px 2px 0;font-size:13px">50/50 geteilt, außer Beträge „ganz für …“</div>`;
   }
   $("cost-sums").innerHTML = sums.map(([m,v]) => `<div class="sumrow"><span>${esc(m.display_name)} hat bezahlt</span><span>${eur(v)}</span></div>`).join("")
     + `<div class="sumrow total"><span>Gesamt</span><span>${eur(total)}</span></div>` + owe;
@@ -826,14 +830,21 @@ function renderCosts(){
     return `<div class="row"><div class="main"><div class="title">✓ ${d}, ${t} Uhr</div><div class="meta"><span class="chip">${what}</span><span class="chip">Gesamt ${eur(st.total)}</span></div></div></div>`;
   }).join("") : `<div class="empty">Noch kein Ausgleich</div>`;
 }
+const otherName = (uid) => (S.members.find(m => m.user_id !== uid)?.display_name) || "andere Person";
+function renderSplitOptions(){
+  const sel = $("cost-split"); const cur = sel.value || "half";
+  sel.innerHTML = `<option value="half">50 / 50 teilen</option><option value="other">Komplett für ${esc(otherName($("cost-who").value))}</option>`;
+  sel.value = cur;
+}
+$("cost-who").addEventListener("change", renderSplitOptions);
 $("cost-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const title = $("cost-title").value.trim();
   const amount = Number($("cost-amount").value.replace(/\./g,"").replace(",", "."));
   if (!title) return toast("Bitte eintragen, wofür");
   if (!(amount > 0)) return toast("Bitte einen Betrag eingeben");
-  const row = { household_id:S.household.id, title, amount:Math.round(amount*100)/100, paid_by:$("cost-who").value, spent_on:$("cost-date").value || todayISO() };
-  $("cost-title").value=""; $("cost-amount").value="";
+  const row = { household_id:S.household.id, title, amount:Math.round(amount*100)/100, paid_by:$("cost-who").value, spent_on:$("cost-date").value || todayISO(), split:$("cost-split").value || "half" };
+  $("cost-title").value=""; $("cost-amount").value=""; $("cost-split").value="half";
   S.expenses.unshift({ ...row, id:"tmp-"+Math.random(), settlement_id:null, created_at:new Date().toISOString() }); renderCosts();
   const { error } = await sb.from("expenses").insert(row);
   if (error) toast(germanError(error));
