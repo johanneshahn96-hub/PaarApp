@@ -330,3 +330,14 @@ begin
   where id = p_chore;
   insert into public.chore_log(chore_id, household_id, done_by) values (c.id, c.household_id, auth.uid());
 end; $$;
+
+-- ===== Mehrere Kalender (13.12.2026) =====
+-- Links als app_config-Schlüssel shared_cal_url, shared_cal_url_2, ... (nicht im Repo!)
+create or replace function public.get_shared_cal_urls()
+returns text[] language sql stable security definer set search_path = public as $$
+  select coalesce(array_agg(c.value order by c.key), '{}') from public.app_config c
+  join public.household_members m on m.household_id = c.household_id
+  where m.user_id = auth.uid() and c.key like 'shared_cal_url%';
+$$;
+revoke all on function public.get_shared_cal_urls() from public, anon;
+grant execute on function public.get_shared_cal_urls() to authenticated;

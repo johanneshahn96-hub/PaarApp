@@ -294,7 +294,7 @@
       <div class="sub" style="margin:0" id="m-email"></div>
       <button class="btn danger" id="m-logout">Abmelden</button>
     </div>
-    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 0.5 · Haushalt</p>
+    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 0.5.1 · Haushalt</p>
   </section>
 
   <nav>
@@ -696,7 +696,7 @@ async function loadCalendar(){
       const label = d === today ? "Heute" : d === addDaysISO(1) ? "Morgen" : fmtDate(d);
       const time = e.allDay ? "ganztägig" : new Date(e.start).toLocaleTimeString("de-DE",{ hour:"2-digit", minute:"2-digit" }) + " Uhr";
       const cls = d === today || d === addDaysISO(1) ? "due" : "";
-      return `<div class="row"><div class="main"><div class="title">${esc(e.title)}</div><div class="meta"><span class="chip ${cls}">${esc(label)}</span><span class="chip">${esc(time)}</span>${e.location?`<span class="chip">📍 ${esc(e.location)}</span>`:""}</div></div></div>`;
+      return `<div class="row"><div class="main"><div class="title">${esc(e.title)}</div><div class="meta"><span class="chip ${cls}">${esc(label)}</span><span class="chip">${esc(time)}</span>${e.location?`<span class="chip">📍 ${esc(e.location)}</span>`:""}${(data.calendars>1 && e.calendar)?`<span class="chip">📅 ${esc(e.calendar)}</span>`:""}</div></div></div>`;
     }).join("") : `<div class="empty">Keine Termine in den nächsten 14 Tagen</div>`;
   }catch{ /* Kalender optional */ }
 }
