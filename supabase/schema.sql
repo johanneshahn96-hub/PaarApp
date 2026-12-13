@@ -164,3 +164,8 @@ begin
   begin alter publication supabase_realtime add table public.todos; exception when duplicate_object then null; end;
   begin alter publication supabase_realtime add table public.household_members; exception when duplicate_object then null; end;
 end $$;
+
+-- ===== Kostenplan (Migration "kostenplan", 13.12.2026) =====
+-- Tabellen expenses + settlements, RLS für Mitglieder, Funktion settle_expenses(p_household)
+-- (50/50-Ausgleich zwischen zwei Personen), Echtzeit für beide Tabellen.
+-- Vollständige Definition wurde direkt per Supabase-Migration eingespielt.
