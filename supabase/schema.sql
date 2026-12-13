@@ -165,7 +165,71 @@ begin
   begin alter publication supabase_realtime add table public.household_members; exception when duplicate_object then null; end;
 end $$;
 
--- ===== Kostenplan (Migration "kostenplan", 13.12.2026) =====
--- Tabellen expenses + settlements, RLS für Mitglieder, Funktion settle_expenses(p_household)
--- (50/50-Ausgleich zwischen zwei Personen), Echtzeit für beide Tabellen.
--- Vollständige Definition wurde direkt per Supabase-Migration eingespielt.
+
+-- ===== Kostenplan (13.12.2026) =====
+create table if not exists public.settlements (
+  id uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households(id) on delete cascade,
+  settled_at timestamptz not null default now(),
+  settled_by uuid default auth.uid(),
+  total numeric(10,2) not null default 0,
+  transfer_amount numeric(10,2) not null default 0,
+  from_user uuid references auth.users(id) on delete set null,
+  to_user uuid references auth.users(id) on delete set null
+);
+create table if not exists public.expenses (
+  id uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households(id) on delete cascade,
+  title text not null,
+  amount numeric(10,2) not null check (amount > 0),
+  paid_by uuid not null references auth.users(id) on delete cascade,
+  spent_on date not null default current_date,
+  settlement_id uuid references public.settlements(id) on delete set null,
+  created_by uuid default auth.uid(),
+  created_at timestamptz not null default now()
+);
+create index if not exists expenses_household_idx on public.expenses(household_id);
+create index if not exists settlements_household_idx on public.settlements(household_id);
+alter table public.expenses enable row level security;
+alter table public.settlements enable row level security;
+drop policy if exists expenses_all on public.expenses;
+create policy expenses_all on public.expenses for all to authenticated
+  using (public.is_member(household_id)) with check (public.is_member(household_id));
+drop policy if exists settlements_all on public.settlements;
+create policy settlements_all on public.settlements for all to authenticated
+  using (public.is_member(household_id)) with check (public.is_member(household_id));
+grant select, insert, update, delete on public.expenses to authenticated;
+grant select, insert, update, delete on public.settlements to authenticated;
+
+create or replace function public.settle_expenses(p_household uuid)
+returns uuid
+language plpgsql security invoker set search_path = public
+as $$
+declare
+  sid uuid; v_total numeric := 0; a uuid; b uuid; sa numeric := 0; sb numeric := 0; diff numeric;
+begin
+  if not public.is_member(p_household) then raise exception 'Kein Zugriff'; end if;
+  select coalesce(sum(amount),0) into v_total from public.expenses where household_id = p_household and settlement_id is null;
+  if v_total = 0 then raise exception 'Keine offenen Ausgaben'; end if;
+  select user_id into a from public.household_members where household_id = p_household order by joined_at limit 1;
+  select user_id into b from public.household_members where household_id = p_household order by joined_at offset 1 limit 1;
+  select coalesce(sum(amount),0) into sa from public.expenses where household_id = p_household and settlement_id is null and paid_by = a;
+  select coalesce(sum(amount),0) into sb from public.expenses where household_id = p_household and settlement_id is null and paid_by = b;
+  diff := round((sa - sb) / 2, 2);
+  insert into public.settlements(household_id, total, transfer_amount, from_user, to_user)
+    values (p_household, v_total, abs(diff),
+            case when diff > 0 then b when diff < 0 then a end,
+            case when diff > 0 then a when diff < 0 then b end)
+    returning id into sid;
+  update public.expenses set settlement_id = sid where household_id = p_household and settlement_id is null;
+  return sid;
+end;
+$$;
+revoke all on function public.settle_expenses(uuid) from public, anon;
+grant execute on function public.settle_expenses(uuid) to authenticated;
+
+do $$
+begin
+  begin alter publication supabase_realtime add table public.expenses; exception when duplicate_object then null; end;
+  begin alter publication supabase_realtime add table public.settlements; exception when duplicate_object then null; end;
+end $$;
