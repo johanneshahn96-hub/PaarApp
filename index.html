@@ -96,6 +96,16 @@
   nav button.on{color:var(--brand)}
   nav .badge{position:absolute;top:4px;left:calc(50% + 6px);background:var(--accent);color:#fff;border-radius:999px;font-size:11px;min-width:18px;height:18px;padding:0 5px;display:grid;place-items:center;font-weight:700}
 
+  .ctable{width:100%;table-layout:fixed;border-collapse:collapse;background:var(--card);border-radius:var(--radius);overflow:hidden;box-shadow:0 1px 0 var(--line);font-size:15px}
+  .ctable th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;text-align:left;padding:10px 10px;border-bottom:1px solid var(--line)}
+  .ctable td{padding:10px 6px;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto;border-top:1px solid var(--line);vertical-align:top}
+  .ctable tr:first-child td{border-top:0}
+  .ctable .r{text-align:right;white-space:nowrap}
+  .ctable .d{color:var(--muted);white-space:nowrap;font-size:13px}
+  .ctable .del{padding:0 2px;font-size:20px}
+  .sumrow{display:flex;justify-content:space-between;padding:8px 2px;font-size:15px}
+  .sumrow.total{font-weight:700;border-top:1px solid var(--line);margin-top:4px;padding-top:10px}
+  .owe{margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--brand-soft);color:var(--brand);font-weight:600}
   .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--safe-bottom) + 80px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:90vw}
   .install{background:var(--accent-soft);color:#7A3B2A;border-radius:var(--radius);padding:12px 14px;font-size:14px;margin-bottom:12px}
 </style>
@@ -204,6 +214,27 @@
     <div class="list" id="todo-list" style="margin-top:10px"></div>
   </section>
 
+  <!-- Kosten -->
+  <section id="t-cost" class="wrap hidden">
+    <h1>Kosten</h1>
+    <p class="sub">Wer hat was bezahlt – seit dem letzten Ausgleich.</p>
+    <form id="cost-form" class="card" autocomplete="off">
+      <input id="cost-title" type="text" placeholder="Wofür? z. B. Wocheneinkauf" enterkeyhint="next">
+      <div class="opts">
+        <div><label for="cost-amount" style="margin-top:4px">Betrag (€)</label><input id="cost-amount" type="text" inputmode="decimal" placeholder="0,00"></div>
+        <div><label for="cost-who" style="margin-top:4px">Bezahlt von</label><select id="cost-who"></select></div>
+        <div class="full"><label for="cost-date" style="margin-top:4px">Datum</label><input id="cost-date" type="date"></div>
+        <button class="btn full" type="submit">Ausgabe eintragen</button>
+      </div>
+    </form>
+    <h2>Offene Ausgaben</h2>
+    <div id="cost-table"></div>
+    <div class="card" id="cost-sums" style="margin-top:10px"></div>
+    <div style="margin-top:12px"><button class="btn secondary" id="cost-settle">✓ Ausgleich ist erfolgt</button></div>
+    <h2>Bisherige Ausgleiche</h2>
+    <div class="list" id="cost-history"></div>
+  </section>
+
   <!-- Mehr -->
   <section id="t-more" class="wrap hidden">
     <h1>Mehr</h1>
@@ -228,7 +259,7 @@
       <div class="sub" style="margin:0" id="m-email"></div>
       <button class="btn danger" id="m-logout">Abmelden</button>
     </div>
-    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 0.1 · Grundgerüst</p>
+    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 0.2 · Kosten</p>
   </section>
 
   <nav>
@@ -239,6 +270,8 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.2a1.5 1.5 0 0 0 1.5 1.2h8.7a1.5 1.5 0 0 0 1.5-1.1L21 8H6"/></svg>Einkauf<span class="badge hidden" id="b-shop"></span></button>
       <button data-tab="todo">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 12 2.5 2.5L16 9"/></svg>To-dos<span class="badge hidden" id="b-todo"></span></button>
+      <button data-tab="cost">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/><path d="M7 15h3"/></svg>Kosten</button>
       <button data-tab="more">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>Mehr</button>
     </div>
@@ -276,7 +309,7 @@ function germanError(e){
 }
 
 // ---------- Zustand ----------
-const S = { user:null, household:null, members:[], items:[], todos:[], tab:"today", todoFilter:"all", channel:null };
+const S = { user:null, household:null, members:[], items:[], todos:[], expenses:[], settlements:[], tab:"today", todoFilter:"all", channel:null };
 
 // ---------- Kategorien Einkauf (Reihenfolge = Weg durch den Markt) ----------
 const CATS = ["Obst & Gemüse","Brot & Backwaren","Kühlregal","Fleisch & Fisch","Tiefkühl","Vorrat","Süßes & Snacks","Getränke","Drogerie","Haushalt","Hund","Sonstiges"];
@@ -327,7 +360,7 @@ async function loadHousehold(){
   if (error){ show("v-setup"); msg("setup-msg", germanError(error)); return; }
   if (!data || !data.length){ show("v-setup"); return; }
   S.household = data[0].households;
-  await Promise.all([loadMembers(), loadItems(), loadTodos()]);
+  await Promise.all([loadMembers(), loadItems(), loadTodos(), loadCosts()]);
   subscribe();
   show("v-app");
   renderAll();
@@ -341,6 +374,13 @@ async function loadItems(){
   const { data, error } = await sb.from("shopping_items").select("*").eq("household_id", S.household.id).order("created_at");
   if (!error) S.items = data;
 }
+async function loadCosts(){
+  const [e, st] = await Promise.all([
+    sb.from("expenses").select("*").eq("household_id", S.household.id).order("spent_on", { ascending:false }).order("created_at", { ascending:false }),
+    sb.from("settlements").select("*").eq("household_id", S.household.id).order("settled_at", { ascending:false })
+  ]);
+  if (!e.error) S.expenses = e.data; if (!st.error) S.settlements = st.data;
+}
 async function loadTodos(){
   const { data, error } = await sb.from("todos").select("*").eq("household_id", S.household.id).order("created_at");
   if (!error) S.todos = data;
@@ -352,6 +392,8 @@ function subscribe(){
   S.channel = sb.channel("hh-"+S.household.id)
     .on("postgres_changes", { event:"*", schema:"public", table:"shopping_items", filter:f }, async () => { await loadItems(); renderShop(); renderToday(); })
     .on("postgres_changes", { event:"*", schema:"public", table:"todos", filter:f }, async () => { await loadTodos(); renderTodos(); renderToday(); })
+    .on("postgres_changes", { event:"*", schema:"public", table:"expenses", filter:f }, async () => { await loadCosts(); renderCosts(); })
+    .on("postgres_changes", { event:"*", schema:"public", table:"settlements", filter:f }, async () => { await loadCosts(); renderCosts(); })
     .on("postgres_changes", { event:"*", schema:"public", table:"household_members", filter:f }, async () => { await loadMembers(); renderAll(); })
     .subscribe();
 }
@@ -359,7 +401,7 @@ function teardown(){ if (S.channel){ sb.removeChannel(S.channel); S.channel=null
 
 document.addEventListener("visibilitychange", async () => {
   if (document.visibilityState === "visible" && S.household){
-    await Promise.all([loadMembers(), loadItems(), loadTodos()]); renderAll();
+    await Promise.all([loadMembers(), loadItems(), loadTodos(), loadCosts()]); renderAll();
   }
 });
 
@@ -416,7 +458,7 @@ $("s-logout").addEventListener("click", () => sb.auth.signOut());
 // ---------- Tabs ----------
 function switchTab(t){
   S.tab = t;
-  ["today","shop","todo","more"].forEach(x => $("t-"+x).classList.toggle("hidden", x!==t));
+  ["today","shop","todo","cost","more"].forEach(x => $("t-"+x).classList.toggle("hidden", x!==t));
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab===t));
   window.scrollTo(0,0);
 }
@@ -426,7 +468,7 @@ document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", 
 // ---------- Render ----------
 const nameOf = (uid) => (S.members.find(m => m.user_id===uid)?.display_name) || "";
 const me = () => S.members.find(m => m.user_id===S.user.id);
-function renderAll(){ renderToday(); renderShop(); renderTodos(); renderMore(); renderWhoSelect(); }
+function renderAll(){ renderToday(); renderShop(); renderTodos(); renderCosts(); renderMore(); renderWhoSelect(); }
 
 function badge(id, n){ const b=$(id); b.textContent=n; b.classList.toggle("hidden", !n); }
 
@@ -570,11 +612,64 @@ document.addEventListener("click", async (e) => {
     const t = S.todos.find(x => x.id===id); t.done = !t.done; t.done_at = t.done ? new Date().toISOString() : null; renderTodos(); renderToday();
     const { error } = await sb.from("todos").update({ done:t.done, done_at:t.done_at }).eq("id", id);
     if (error) toast(germanError(error));
+  } else if (act==="del-cost"){
+    if (!confirm("Ausgabe löschen?")) return;
+    S.expenses = S.expenses.filter(x => x.id!==id); renderCosts();
+    const { error } = await sb.from("expenses").delete().eq("id", id); if (error) toast(germanError(error));
   } else if (act==="del-todo"){
     if (!confirm("Aufgabe löschen?")) return;
     S.todos = S.todos.filter(x => x.id!==id); renderTodos(); renderToday();
     const { error } = await sb.from("todos").delete().eq("id", id); if (error) toast(germanError(error));
   }
+});
+
+// ---------- Kosten ----------
+const eur = (n) => Number(n).toLocaleString("de-DE", { style:"currency", currency:"EUR" });
+function renderCosts(){
+  const sel = $("cost-who"); const cur = sel.value;
+  sel.innerHTML = S.members.map(m => `<option value="${m.user_id}">${esc(m.user_id===S.user.id ? m.display_name+" (ich)" : m.display_name)}</option>`).join("");
+  sel.value = [...sel.options].some(o => o.value===cur) ? cur : S.user.id;
+  if (!$("cost-date").value) $("cost-date").value = todayISO();
+  const open = S.expenses.filter(x => !x.settlement_id);
+  $("cost-table").innerHTML = open.length ? `<table class="ctable"><colgroup><col style="width:52px"><col><col style="width:24%"><col style="width:82px"><col style="width:30px"></colgroup><thead><tr><th>Datum</th><th>Was</th><th>Wer</th><th class="r">Betrag</th><th></th></tr></thead><tbody>${
+    open.map(x => `<tr class="row" data-id="${x.id}" style="display:table-row"><td class="d">${new Date(x.spent_on+"T12:00:00").toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})}</td><td>${esc(x.title)}</td><td>${esc(nameOf(x.paid_by))}</td><td class="r">${eur(x.amount)}</td><td class="r"><button class="del" data-act="del-cost" aria-label="Löschen">×</button></td></tr>`).join("")
+  }</tbody></table>` : `<div class="list"><div class="empty">Keine offenen Ausgaben</div></div>`;
+  const sums = S.members.map(m => [m, open.filter(x => x.paid_by===m.user_id).reduce((a,x)=>a+Number(x.amount),0)]);
+  const total = sums.reduce((a,[,v])=>a+v,0);
+  let owe = "";
+  if (sums.length === 2 && total > 0){
+    const [[m1,v1],[m2,v2]] = sums; const diff = Math.round((v1-v2)/2*100)/100;
+    owe = diff === 0 ? `<div class="owe">Ihr seid quitt ✓</div>` :
+      `<div class="owe">${esc(diff>0?m2.display_name:m1.display_name)} zahlt ${esc(diff>0?m1.display_name:m2.display_name)} ${eur(Math.abs(diff))}</div><div class="sub" style="margin:6px 2px 0;font-size:13px">Berechnet bei 50/50-Aufteilung</div>`;
+  }
+  $("cost-sums").innerHTML = sums.map(([m,v]) => `<div class="sumrow"><span>${esc(m.display_name)} hat bezahlt</span><span>${eur(v)}</span></div>`).join("")
+    + `<div class="sumrow total"><span>Gesamt</span><span>${eur(total)}</span></div>` + owe;
+  $("cost-settle").disabled = !open.length;
+  $("cost-history").innerHTML = S.settlements.length ? S.settlements.map(st => {
+    const d = new Date(st.settled_at).toLocaleDateString("de-DE",{ day:"2-digit", month:"2-digit", year:"numeric" });
+    const t = new Date(st.settled_at).toLocaleTimeString("de-DE",{ hour:"2-digit", minute:"2-digit" });
+    const what = Number(st.transfer_amount) > 0 && st.from_user ? `${esc(nameOf(st.from_user))} → ${esc(nameOf(st.to_user))}: ${eur(st.transfer_amount)}` : "Quitt";
+    return `<div class="row"><div class="main"><div class="title">✓ ${d}, ${t} Uhr</div><div class="meta"><span class="chip">${what}</span><span class="chip">Gesamt ${eur(st.total)}</span></div></div></div>`;
+  }).join("") : `<div class="empty">Noch kein Ausgleich</div>`;
+}
+$("cost-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const title = $("cost-title").value.trim();
+  const amount = Number($("cost-amount").value.replace(/\./g,"").replace(",", "."));
+  if (!title) return toast("Bitte eintragen, wofür");
+  if (!(amount > 0)) return toast("Bitte einen Betrag eingeben");
+  const row = { household_id:S.household.id, title, amount:Math.round(amount*100)/100, paid_by:$("cost-who").value, spent_on:$("cost-date").value || todayISO() };
+  $("cost-title").value=""; $("cost-amount").value="";
+  S.expenses.unshift({ ...row, id:"tmp-"+Math.random(), settlement_id:null, created_at:new Date().toISOString() }); renderCosts();
+  const { error } = await sb.from("expenses").insert(row);
+  if (error) toast(germanError(error));
+  await loadCosts(); renderCosts();
+});
+$("cost-settle").addEventListener("click", async () => {
+  if (!confirm("Ausgleich als erledigt markieren? Die offenen Ausgaben werden mit heutigem Datum abgeschlossen.")) return;
+  const { error } = await sb.rpc("settle_expenses", { p_household:S.household.id });
+  if (error) return toast(germanError(error));
+  await loadCosts(); renderCosts(); toast("Ausgleich gespeichert ✓");
 });
 
 // ---------- Mehr ----------
