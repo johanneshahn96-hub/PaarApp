@@ -254,3 +254,55 @@ $$;
 revoke all on function public.get_shared_cal_url() from public, anon;
 grant execute on function public.get_shared_cal_url() to authenticated;
 -- Link selbst wird NICHT im Repo gespeichert (öffentlich!).
+
+-- ===== Haushaltsplan (13.12.2026) =====
+-- chores: wiederkehrende Aufgaben (interval_days, mode: fixed/rotate/anyone, next_due)
+-- chore_log: Verlauf; complete_chore(p_chore) setzt next_due = heute + Rhythmus und wechselt bei "rotate" die Person.
+create table if not exists public.chores (
+  id uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households(id) on delete cascade,
+  title text not null,
+  interval_days int not null default 7 check (interval_days between 1 and 366),
+  mode text not null default 'anyone' check (mode in ('fixed','rotate','anyone')),
+  assigned_to uuid references auth.users(id) on delete set null,
+  next_due date not null default current_date,
+  last_done_at timestamptz,
+  last_done_by uuid references auth.users(id) on delete set null,
+  created_by uuid default auth.uid(),
+  created_at timestamptz not null default now()
+);
+create table if not exists public.chore_log (
+  id uuid primary key default gen_random_uuid(),
+  chore_id uuid not null references public.chores(id) on delete cascade,
+  household_id uuid not null references public.households(id) on delete cascade,
+  done_by uuid default auth.uid(),
+  done_at timestamptz not null default now()
+);
+alter table public.chores enable row level security;
+alter table public.chore_log enable row level security;
+drop policy if exists chores_all on public.chores;
+create policy chores_all on public.chores for all to authenticated
+  using (public.is_member(household_id)) with check (public.is_member(household_id));
+drop policy if exists chore_log_all on public.chore_log;
+create policy chore_log_all on public.chore_log for all to authenticated
+  using (public.is_member(household_id)) with check (public.is_member(household_id));
+grant select, insert, update, delete on public.chores to authenticated;
+grant select, insert, update, delete on public.chore_log to authenticated;
+create or replace function public.complete_chore(p_chore uuid)
+returns void language plpgsql security invoker set search_path = public as $$
+declare c public.chores; other uuid;
+begin
+  select * into c from public.chores where id = p_chore;
+  if c.id is null then raise exception 'Aufgabe nicht gefunden'; end if;
+  if c.mode = 'rotate' then
+    select user_id into other from public.household_members
+      where household_id = c.household_id and user_id <> auth.uid() order by joined_at limit 1;
+  end if;
+  update public.chores set last_done_at = now(), last_done_by = auth.uid(),
+    next_due = current_date + c.interval_days,
+    assigned_to = case when c.mode = 'rotate' then coalesce(other, auth.uid()) else c.assigned_to end
+  where id = p_chore;
+  insert into public.chore_log(chore_id, household_id, done_by) values (c.id, c.household_id, auth.uid());
+end; $$;
+revoke all on function public.complete_chore(uuid) from public, anon;
+grant execute on function public.complete_chore(uuid) to authenticated;
