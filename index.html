@@ -169,8 +169,10 @@
     <div class="list" id="today-due"></div>
     <h2>Nächste 7 Tage</h2>
     <div class="list" id="today-week"></div>
+    <h2>Nächste Abfuhr</h2>
+    <div class="list" id="today-waste"><div class="empty">Lädt …</div></div>
     <h2>Bald verfügbar</h2>
-    <div class="card soon">📅 Gemeinsamer Kalender · 🟡 Gelber Sack · 🐶 Hund · 🧹 Haushaltsplan · 💶 Kostenplan</div>
+    <div class="card soon">📅 Gemeinsamer Kalender · 🧹 Haushaltsplan</div>
   </section>
 
   <!-- Einkauf -->
@@ -249,6 +251,11 @@
       <div class="code" id="m-code">––––––</div>
       <button class="btn secondary" id="m-share">Einladung teilen</button>
     </div>
+    <h2>Müllabfuhr-Kalender</h2>
+    <div class="card stack">
+      <div class="sub" style="margin:0">Gelber Sack, Schadstoffsammlung und Schrott als Abo in deinem iPhone-Kalender – mit Erinnerung am Vorabend um 18 Uhr.</div>
+      <a class="btn secondary" id="m-waste" href="#" style="text-decoration:none">📅 Im iPhone-Kalender abonnieren</a>
+    </div>
     <h2>Dein Name</h2>
     <div class="card addbar">
       <input id="m-name" type="text">
@@ -259,7 +266,7 @@
       <div class="sub" style="margin:0" id="m-email"></div>
       <button class="btn danger" id="m-logout">Abmelden</button>
     </div>
-    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 0.2 · Kosten</p>
+    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 0.3 · Müllabfuhr</p>
   </section>
 
   <nav>
@@ -364,6 +371,7 @@ async function loadHousehold(){
   subscribe();
   show("v-app");
   renderAll();
+  loadWaste();
 }
 
 async function loadMembers(){
@@ -622,6 +630,29 @@ document.addEventListener("click", async (e) => {
     const { error } = await sb.from("todos").delete().eq("id", id); if (error) toast(germanError(error));
   }
 });
+
+// ---------- Müllabfuhr ----------
+let WASTE = null;
+async function loadWaste(){
+  try{
+    const txt = await (await fetch("abfall.ics", { cache:"no-cache" })).text();
+    WASTE = [...txt.matchAll(/BEGIN:VEVENT[\s\S]*?DTSTART;VALUE=DATE:(\d{8})[\s\S]*?SUMMARY:(.*)[\s\S]*?END:VEVENT/g)]
+      .map(m => ({ date:`${m[1].slice(0,4)}-${m[1].slice(4,6)}-${m[1].slice(6,8)}`, title:m[2].trim() }))
+      .sort((a,b) => a.date.localeCompare(b.date));
+  }catch{ WASTE = []; }
+  renderWaste();
+}
+function renderWaste(){
+  const el = $("today-waste"); if (!el || WASTE === null) return;
+  const today = todayISO();
+  const next = WASTE.filter(w => w.date >= today).slice(0,3);
+  el.innerHTML = next.length ? next.map(w => {
+    const label = w.date === today ? "Heute" : w.date === addDaysISO(1) ? "Morgen" : fmtDate(w.date);
+    const cls = w.date === today || w.date === addDaysISO(1) ? "due" : "";
+    return `<div class="row"><div class="main"><div class="title">${esc(w.title)}</div><div class="meta"><span class="chip ${cls}">${esc(label)}</span></div></div></div>`;
+  }).join("") : `<div class="empty">Keine Termine hinterlegt</div>`;
+}
+$("m-waste").href = "webcal://" + new URL("abfall.ics", location.href).href.replace(/^https?:\/\//, "");
 
 // ---------- Kosten ----------
 const eur = (n) => Number(n).toLocaleString("de-DE", { style:"currency", currency:"EUR" });
