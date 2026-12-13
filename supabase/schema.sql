@@ -346,3 +346,8 @@ grant execute on function public.get_shared_cal_urls() to authenticated;
 -- expenses.split: 'half' (50/50) oder 'other' (komplett für die andere Person).
 -- settle_expenses: Guthaben je Person = Σ (half → Betrag/2, other → Betrag); Ausgleich = Differenz.
 alter table public.expenses add column if not exists split text not null default 'half' check (split in ('half','other'));
+
+-- ===== Listen-Modul (13.12.2026) =====
+-- lists(kind: normal/template/trip, is_private) + list_items(note, url, price, done)
+-- Private Listen sieht nur, wer sie angelegt hat. create_trip_from_template(p_template, p_title) kopiert eine Vorlage.
+-- Vollständige Definition: Supabase-Migration "listen_modul" (Tabellen, RLS, Funktion, Startlisten + Vorlagen Urlaub/Wochenendtrip/Camping).
