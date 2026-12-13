@@ -233,3 +233,24 @@ begin
   begin alter publication supabase_realtime add table public.expenses; exception when duplicate_object then null; end;
   begin alter publication supabase_realtime add table public.settlements; exception when duplicate_object then null; end;
 end $$;
+
+-- ===== Gemeinsamer Kalender (13.12.2026) =====
+-- Tabelle app_config (ohne API-Zugriff) speichert den geheimen Kalender-Link je Haushalt.
+-- Funktion get_shared_cal_url() liefert ihn nur an Mitglieder; genutzt von der Edge Function "kalender".
+create table if not exists public.app_config (
+  household_id uuid not null references public.households(id) on delete cascade,
+  key text not null,
+  value text not null,
+  primary key (household_id, key)
+);
+alter table public.app_config enable row level security;
+revoke all on public.app_config from anon, authenticated;
+create or replace function public.get_shared_cal_url()
+returns text language sql stable security definer set search_path = public as $$
+  select c.value from public.app_config c
+  join public.household_members m on m.household_id = c.household_id
+  where m.user_id = auth.uid() and c.key = 'shared_cal_url' limit 1;
+$$;
+revoke all on function public.get_shared_cal_url() from public, anon;
+grant execute on function public.get_shared_cal_url() to authenticated;
+-- Link selbst wird NICHT im Repo gespeichert (öffentlich!).

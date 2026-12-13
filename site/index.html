@@ -169,10 +169,14 @@
     <div class="list" id="today-due"></div>
     <h2>Nächste 7 Tage</h2>
     <div class="list" id="today-week"></div>
+    <div id="cal-wrap" class="hidden">
+      <h2>Termine (nächste 14 Tage)</h2>
+      <div class="list" id="today-cal"></div>
+    </div>
     <h2>Nächste Abfuhr</h2>
     <div class="list" id="today-waste"><div class="empty">Lädt …</div></div>
     <h2>Bald verfügbar</h2>
-    <div class="card soon">📅 Gemeinsamer Kalender · 🧹 Haushaltsplan</div>
+    <div class="card soon">🧹 Haushaltsplan</div>
   </section>
 
   <!-- Einkauf -->
@@ -266,7 +270,7 @@
       <div class="sub" style="margin:0" id="m-email"></div>
       <button class="btn danger" id="m-logout">Abmelden</button>
     </div>
-    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 0.3 · Müllabfuhr</p>
+    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 0.4 · Kalender</p>
   </section>
 
   <nav>
@@ -372,6 +376,7 @@ async function loadHousehold(){
   show("v-app");
   renderAll();
   loadWaste();
+  loadCalendar();
 }
 
 async function loadMembers(){
@@ -409,7 +414,7 @@ function teardown(){ if (S.channel){ sb.removeChannel(S.channel); S.channel=null
 
 document.addEventListener("visibilitychange", async () => {
   if (document.visibilityState === "visible" && S.household){
-    await Promise.all([loadMembers(), loadItems(), loadTodos(), loadCosts()]); renderAll();
+    await Promise.all([loadMembers(), loadItems(), loadTodos(), loadCosts()]); renderAll(); loadCalendar();
   }
 });
 
@@ -630,6 +635,29 @@ document.addEventListener("click", async (e) => {
     const { error } = await sb.from("todos").delete().eq("id", id); if (error) toast(germanError(error));
   }
 });
+
+// ---------- Gemeinsamer Kalender ----------
+async function loadCalendar(){
+  try{
+    const { data:{ session } } = await sb.auth.getSession(); if (!session) return;
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/kalender?days=14`, { headers:{ Authorization:`Bearer ${session.access_token}`, apikey:SUPABASE_KEY } });
+    const data = await r.json();
+    if (!data.configured){ $("cal-wrap").classList.add("hidden"); return; }
+    $("cal-wrap").classList.remove("hidden");
+    const ev = data.events || [];
+    if (data.error && !ev.length){ $("today-cal").innerHTML = `<div class="empty">${esc(data.error)}</div>`; return; }
+    const today = todayISO();
+    const dayOf = (e) => e.allDay ? e.start : (() => { const d=new Date(e.start); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); })();
+    const list = ev.filter(e => (e.allDay ? (e.end||e.start) > today : dayOf(e) >= today) || dayOf(e) >= today);
+    $("today-cal").innerHTML = list.length ? list.map(e => {
+      const d = dayOf(e) < today ? today : dayOf(e);
+      const label = d === today ? "Heute" : d === addDaysISO(1) ? "Morgen" : fmtDate(d);
+      const time = e.allDay ? "ganztägig" : new Date(e.start).toLocaleTimeString("de-DE",{ hour:"2-digit", minute:"2-digit" }) + " Uhr";
+      const cls = d === today || d === addDaysISO(1) ? "due" : "";
+      return `<div class="row"><div class="main"><div class="title">${esc(e.title)}</div><div class="meta"><span class="chip ${cls}">${esc(label)}</span><span class="chip">${esc(time)}</span>${e.location?`<span class="chip">📍 ${esc(e.location)}</span>`:""}</div></div></div>`;
+    }).join("") : `<div class="empty">Keine Termine in den nächsten 14 Tagen</div>`;
+  }catch{ /* Kalender optional */ }
+}
 
 // ---------- Müllabfuhr ----------
 let WASTE = null;
