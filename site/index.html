@@ -333,7 +333,7 @@
       <div class="sub" style="margin:0" id="m-email"></div>
       <button class="btn danger" id="m-logout">Abmelden</button>
     </div>
-    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 0.7 · Listen</p>
+    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 0.7.1 · Listen</p>
   </section>
 
   <nav>
@@ -859,7 +859,7 @@ function openChoreSheet(c){
 const itemsOf = (lid) => S.listItems.filter(i => i.list_id === lid);
 function listRow(l){
   const its = itemsOf(l.id); const open = its.filter(i => !i.done).length;
-  const cnt = l.kind==="template" ? `${its.length} Einträge` : l.kind==="trip" ? `${its.length-open}/${its.length} gepackt` : `${open} offen`;
+  const cnt = l.kind==="normal" ? `${open} offen` : `${its.length-open}/${its.length} gepackt`;
   return `<div class="row tap lrow" data-list="${l.id}"><span class="ico">${esc(l.icon || (l.kind==="trip"?"🧳":l.kind==="template"?"📋":"📝"))}</span>
     <div class="main"><div class="title">${esc(l.title)}${l.is_private?" 🔒":""}</div></div><span class="cnt">${cnt} ›</span></div>`;
 }
@@ -879,7 +879,7 @@ function itemRow(i, l){
   if (i.note) chips.push(`<span class="chip">${esc(i.note)}</span>`);
   if (i.price != null) chips.push(`<span class="chip">${eur(i.price)}</span>`);
   if (i.url) chips.push(`<a class="chip" href="${esc(/^https?:\/\//i.test(i.url)?i.url:"https://"+i.url)}" target="_blank" rel="noopener" data-stop>🔗 Link</a>`);
-  const check = l.kind==="template" ? `<span class="ico" style="font-size:16px;width:26px;text-align:center">•</span>` : `<button class="check ${i.done?"on":""}" data-act="toggle-li" aria-label="Abhaken"></button>`;
+  const check = `<button class="check ${i.done?"on":""}" data-act="toggle-li" aria-label="Abhaken"></button>`;
   return `<div class="row tap ${i.done?"done":""}" data-id="${i.id}">${check}
     <div class="main" data-act="edit-li"><div class="title">${esc(i.title)}</div>${chips.length?`<div class="meta">${chips.join("")}</div>`:""}</div></div>`;
 }
@@ -888,13 +888,13 @@ function renderListDetail(){
   const its = itemsOf(l.id); const open = its.filter(i => !i.done), done = its.filter(i => i.done);
   $("ld-title").textContent = `${l.icon ? l.icon+" " : ""}${l.title}${l.is_private?" 🔒":""}`;
   const sum = its.filter(i => !i.done && i.price != null).reduce((a,i) => a+Number(i.price), 0);
-  $("ld-sub").textContent = l.kind==="template" ? "Vorlage – daraus startet ihr für jede Reise eine eigene Packliste."
+  $("ld-sub").textContent = l.kind==="template" ? `${done.length} von ${its.length} gepackt · Vorlage – direkt abhaken oder eine eigene Reise daraus starten`
     : l.kind==="trip" ? `${done.length} von ${its.length} gepackt` : `${open.length} offen${sum ? " · Summe " + eur(sum) : ""}${l.is_private ? " · nur für dich sichtbar" : ""}`;
-  const ordered = l.kind==="template" ? its : [...open, ...done];
+  const ordered = [...open, ...done];
   $("ld-items").innerHTML = ordered.length ? ordered.map(i => itemRow(i, l)).join("") : `<div class="empty">Noch leer</div>`;
   const acts = [];
   if (l.kind==="template") acts.push(`<button class="btn" data-la="start">🧳 Reise mit dieser Vorlage starten</button>`);
-  if (l.kind!=="template" && done.length) acts.push(`<button class="btn secondary" data-la="${l.kind==="trip"?"reset":"clear"}">${l.kind==="trip"?"Alle Haken entfernen":"Erledigte entfernen"}</button>`);
+  if (done.length) acts.push(`<button class="btn secondary" data-la="${l.kind==="normal"?"clear":"reset"}">${l.kind==="normal"?"Erledigte entfernen":"Alle Haken entfernen (neu packen)"}</button>`);
   acts.push(`<button class="btn ghost" data-la="rename" style="width:100%">Umbenennen</button>`);
   acts.push(`<button class="btn danger" data-la="delete">${l.kind==="trip"?"Reise löschen":l.kind==="template"?"Vorlage löschen":"Liste löschen"}</button>`);
   $("ld-actions").innerHTML = acts.join("");
