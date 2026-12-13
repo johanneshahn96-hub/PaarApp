@@ -341,3 +341,8 @@ returns text[] language sql stable security definer set search_path = public as 
 $$;
 revoke all on function public.get_shared_cal_urls() from public, anon;
 grant execute on function public.get_shared_cal_urls() to authenticated;
+
+-- ===== Kosten-Aufteilung (13.12.2026) =====
+-- expenses.split: 'half' (50/50) oder 'other' (komplett für die andere Person).
+-- settle_expenses: Guthaben je Person = Σ (half → Betrag/2, other → Betrag); Ausgleich = Differenz.
+alter table public.expenses add column if not exists split text not null default 'half' check (split in ('half','other'));
