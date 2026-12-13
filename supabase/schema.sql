@@ -306,3 +306,27 @@ begin
 end; $$;
 revoke all on function public.complete_chore(uuid) from public, anon;
 grant execute on function public.complete_chore(uuid) to authenticated;
+
+-- ===== complete_chore: Wochentag beibehalten (13.12.2026) =====
+-- Rhythmen in ganzen Wochen bleiben am geplanten Wochentag; Datum nach deutscher Zeit.
+create or replace function public.complete_chore(p_chore uuid)
+returns void language plpgsql security invoker set search_path = public as $$
+declare c public.chores; other uuid; today date := (now() at time zone 'Europe/Berlin')::date; nxt date;
+begin
+  select * into c from public.chores where id = p_chore;
+  if c.id is null then raise exception 'Aufgabe nicht gefunden'; end if;
+  if c.mode = 'rotate' then
+    select user_id into other from public.household_members
+      where household_id = c.household_id and user_id <> auth.uid() order by joined_at limit 1;
+  end if;
+  if c.interval_days % 7 = 0 then
+    nxt := c.next_due + c.interval_days;
+    while nxt <= today loop nxt := nxt + c.interval_days; end loop;
+  else
+    nxt := today + c.interval_days;
+  end if;
+  update public.chores set last_done_at = now(), last_done_by = auth.uid(), next_due = nxt,
+    assigned_to = case when c.mode = 'rotate' then coalesce(other, auth.uid()) else c.assigned_to end
+  where id = p_chore;
+  insert into public.chore_log(chore_id, household_id, done_by) values (c.id, c.household_id, auth.uid());
+end; $$;
