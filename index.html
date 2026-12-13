@@ -106,6 +106,10 @@
   .sumrow{display:flex;justify-content:space-between;padding:8px 2px;font-size:15px}
   .sumrow.total{font-weight:700;border-top:1px solid var(--line);margin-top:4px;padding-top:10px}
   .owe{margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--brand-soft);color:var(--brand);font-weight:600}
+  .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:30;display:flex;align-items:flex-end;justify-content:center}
+  .sheet{background:var(--bg);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 16px calc(var(--safe-bottom) + 18px);max-height:90dvh;overflow:auto}
+  .sheet h3{margin:4px 2px 8px;font-size:20px}
+  .row.tap{cursor:pointer}
   .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--safe-bottom) + 80px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:90vw}
   .install{background:var(--accent-soft);color:#7A3B2A;border-radius:var(--radius);padding:12px 14px;font-size:14px;margin-bottom:12px}
 </style>
@@ -165,6 +169,10 @@
       <button class="tile" data-go="shop"><div class="n" id="tile-shop">0</div><div class="l">auf der Einkaufsliste</div></button>
       <button class="tile" data-go="todo"><div class="n" id="tile-todo">0</div><div class="l">offene To-dos</div></button>
     </div>
+    <div id="today-chores-wrap" class="hidden">
+      <h2>Haushalt heute</h2>
+      <div class="list" id="today-chores"></div>
+    </div>
     <h2>Fällig &amp; überfällig</h2>
     <div class="list" id="today-due"></div>
     <h2>Nächste 7 Tage</h2>
@@ -176,7 +184,7 @@
     <h2>Nächste Abfuhr</h2>
     <div class="list" id="today-waste"><div class="empty">Lädt …</div></div>
     <h2>Bald verfügbar</h2>
-    <div class="card soon">🧹 Haushaltsplan</div>
+    <div class="card soon">✨ Weitere Ideen: Bucket-/Date-Liste, Warenkorb, Packliste</div>
   </section>
 
   <!-- Einkauf -->
@@ -218,6 +226,22 @@
       <button data-f="done">Erledigt</button>
     </div>
     <div class="list" id="todo-list" style="margin-top:10px"></div>
+  </section>
+
+  <!-- Haushalt -->
+  <section id="t-chores" class="wrap hidden">
+    <h1>Haushalt</h1>
+    <p class="sub">Wiederkehrende Aufgaben. Abhaken – sie kommen automatisch wieder, wenn sie fällig sind.</p>
+    <div class="list" id="chore-list"></div>
+    <h2>Neue Aufgabe</h2>
+    <form id="chore-form" class="card" autocomplete="off">
+      <input id="chore-title" type="text" placeholder="z. B. Fenster putzen">
+      <div class="opts">
+        <div><label for="chore-int" style="margin-top:4px">Rhythmus</label><select id="chore-int"></select></div>
+        <div><label for="chore-who" style="margin-top:4px">Wer</label><select id="chore-who"></select></div>
+        <button class="btn full" type="submit">Aufgabe anlegen</button>
+      </div>
+    </form>
   </section>
 
   <!-- Kosten -->
@@ -270,7 +294,7 @@
       <div class="sub" style="margin:0" id="m-email"></div>
       <button class="btn danger" id="m-logout">Abmelden</button>
     </div>
-    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 0.4.1 · Kalender</p>
+    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 0.5 · Haushalt</p>
   </section>
 
   <nav>
@@ -281,6 +305,8 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.2a1.5 1.5 0 0 0 1.5 1.2h8.7a1.5 1.5 0 0 0 1.5-1.1L21 8H6"/></svg>Einkauf<span class="badge hidden" id="b-shop"></span></button>
       <button data-tab="todo">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 12 2.5 2.5L16 9"/></svg>To-dos<span class="badge hidden" id="b-todo"></span></button>
+      <button data-tab="chores">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3 7 14h5l-1 7 7-11h-5l1-7z"/></svg>Haushalt<span class="badge hidden" id="b-chores"></span></button>
       <button data-tab="cost">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/><path d="M7 15h3"/></svg>Kosten</button>
       <button data-tab="more">
@@ -320,7 +346,7 @@ function germanError(e){
 }
 
 // ---------- Zustand ----------
-const S = { user:null, household:null, members:[], items:[], todos:[], expenses:[], settlements:[], tab:"today", todoFilter:"all", channel:null };
+const S = { user:null, household:null, members:[], items:[], todos:[], expenses:[], settlements:[], chores:[], tab:"today", todoFilter:"all", channel:null };
 
 // ---------- Kategorien Einkauf (Reihenfolge = Weg durch den Markt) ----------
 const CATS = ["Obst & Gemüse","Brot & Backwaren","Kühlregal","Fleisch & Fisch","Tiefkühl","Vorrat","Süßes & Snacks","Getränke","Drogerie","Haushalt","Hund","Sonstiges"];
@@ -371,7 +397,7 @@ async function loadHousehold(){
   if (error){ show("v-setup"); msg("setup-msg", germanError(error)); return; }
   if (!data || !data.length){ show("v-setup"); return; }
   S.household = data[0].households;
-  await Promise.all([loadMembers(), loadItems(), loadTodos(), loadCosts()]);
+  await Promise.all([loadMembers(), loadItems(), loadTodos(), loadCosts(), loadChores()]);
   subscribe();
   show("v-app");
   renderAll();
@@ -394,6 +420,10 @@ async function loadCosts(){
   ]);
   if (!e.error) S.expenses = e.data; if (!st.error) S.settlements = st.data;
 }
+async function loadChores(){
+  const { data, error } = await sb.from("chores").select("*").eq("household_id", S.household.id).order("next_due").order("title");
+  if (!error) S.chores = data;
+}
 async function loadTodos(){
   const { data, error } = await sb.from("todos").select("*").eq("household_id", S.household.id).order("created_at");
   if (!error) S.todos = data;
@@ -405,6 +435,7 @@ function subscribe(){
   S.channel = sb.channel("hh-"+S.household.id)
     .on("postgres_changes", { event:"*", schema:"public", table:"shopping_items", filter:f }, async () => { await loadItems(); renderShop(); renderToday(); })
     .on("postgres_changes", { event:"*", schema:"public", table:"todos", filter:f }, async () => { await loadTodos(); renderTodos(); renderToday(); })
+    .on("postgres_changes", { event:"*", schema:"public", table:"chores", filter:f }, async () => { await loadChores(); renderChores(); renderToday(); })
     .on("postgres_changes", { event:"*", schema:"public", table:"expenses", filter:f }, async () => { await loadCosts(); renderCosts(); })
     .on("postgres_changes", { event:"*", schema:"public", table:"settlements", filter:f }, async () => { await loadCosts(); renderCosts(); })
     .on("postgres_changes", { event:"*", schema:"public", table:"household_members", filter:f }, async () => { await loadMembers(); renderAll(); })
@@ -414,7 +445,7 @@ function teardown(){ if (S.channel){ sb.removeChannel(S.channel); S.channel=null
 
 document.addEventListener("visibilitychange", async () => {
   if (document.visibilityState === "visible" && S.household){
-    await Promise.all([loadMembers(), loadItems(), loadTodos(), loadCosts()]); renderAll(); loadCalendar();
+    await Promise.all([loadMembers(), loadItems(), loadTodos(), loadCosts(), loadChores()]); renderAll(); loadCalendar();
   }
 });
 
@@ -471,7 +502,7 @@ $("s-logout").addEventListener("click", () => sb.auth.signOut());
 // ---------- Tabs ----------
 function switchTab(t){
   S.tab = t;
-  ["today","shop","todo","cost","more"].forEach(x => $("t-"+x).classList.toggle("hidden", x!==t));
+  ["today","shop","todo","chores","cost","more"].forEach(x => $("t-"+x).classList.toggle("hidden", x!==t));
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab===t));
   window.scrollTo(0,0);
 }
@@ -481,7 +512,7 @@ document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", 
 // ---------- Render ----------
 const nameOf = (uid) => (S.members.find(m => m.user_id===uid)?.display_name) || "";
 const me = () => S.members.find(m => m.user_id===S.user.id);
-function renderAll(){ renderToday(); renderShop(); renderTodos(); renderCosts(); renderMore(); renderWhoSelect(); }
+function renderAll(){ renderToday(); renderShop(); renderTodos(); renderChores(); renderCosts(); renderMore(); renderWhoSelect(); }
 
 function badge(id, n){ const b=$(id); b.textContent=n; b.classList.toggle("hidden", !n); }
 
@@ -498,6 +529,9 @@ function renderToday(){
   const due = open.filter(t => t.due_date && t.due_date <= today).sort(byDue);
   const soon = open.filter(t => t.due_date && t.due_date > today && t.due_date <= week).sort(byDue);
   $("today-due").innerHTML = due.length ? due.map(todoRow).join("") : `<div class="empty">Nichts fällig 🎉</div>`;
+  const dueChores = S.chores.filter(c => c.next_due <= today);
+  $("today-chores-wrap").classList.toggle("hidden", !dueChores.length);
+  $("today-chores").innerHTML = dueChores.map(choreRow).join("");
   $("today-week").innerHTML = soon.length ? soon.map(todoRow).join("") : `<div class="empty">Keine Termine in den nächsten 7 Tagen</div>`;
 }
 const byDue = (a,b) => (a.due_date||"9999") .localeCompare(b.due_date||"9999") || a.created_at.localeCompare(b.created_at);
@@ -625,6 +659,14 @@ document.addEventListener("click", async (e) => {
     const t = S.todos.find(x => x.id===id); t.done = !t.done; t.done_at = t.done ? new Date().toISOString() : null; renderTodos(); renderToday();
     const { error } = await sb.from("todos").update({ done:t.done, done_at:t.done_at }).eq("id", id);
     if (error) toast(germanError(error));
+  } else if (act==="done-chore"){
+    const c = S.chores.find(x => x.id===id); if (!c) return;
+    btn.classList.add("on");
+    const { error } = await sb.rpc("complete_chore", { p_chore:id });
+    if (error){ btn.classList.remove("on"); return toast(germanError(error)); }
+    await loadChores(); renderChores(); renderToday(); toast(`✓ ${c.title} – wieder fällig: ${fmtDate(S.chores.find(x=>x.id===id)?.next_due || todayISO())}`);
+  } else if (act==="edit-chore"){
+    const c = S.chores.find(x => x.id===id); if (c) openChoreSheet(c);
   } else if (act==="del-cost"){
     if (!confirm("Ausgabe löschen?")) return;
     S.expenses = S.expenses.filter(x => x.id!==id); renderCosts();
@@ -681,6 +723,79 @@ function renderWaste(){
   }).join("") : `<div class="empty">Keine Termine hinterlegt</div>`;
 }
 $("m-waste").href = "webcal://" + new URL("abfall.ics", location.href).href.replace(/^https?:\/\//, "");
+
+// ---------- Haushaltsplan ----------
+const INTERVALS = [[1,"täglich"],[2,"alle 2 Tage"],[3,"alle 3 Tage"],[4,"alle 4 Tage"],[7,"wöchentlich"],[14,"alle 2 Wochen"],[21,"alle 3 Wochen"],[30,"monatlich"],[60,"alle 2 Monate"],[90,"alle 3 Monate"],[182,"halbjährlich"],[365,"jährlich"]];
+const intLabel = (d) => (INTERVALS.find(x => x[0]===d)||[d,`alle ${d} Tage`])[1];
+function whoOptions(sel){
+  return `<option value="anyone">Egal wer</option><option value="rotate">Abwechselnd</option>` +
+    S.members.map(m => `<option value="fixed:${m.user_id}">Immer ${esc(m.display_name)}</option>`).join("");
+}
+function whoValue(c){ return c.mode==="fixed" ? `fixed:${c.assigned_to}` : c.mode; }
+function choreRow(c){
+  const today = todayISO(); const chips = [];
+  if (c.next_due < today) chips.push(`<span class="chip over">Überfällig · ${esc(fmtDate(c.next_due))}</span>`);
+  else if (c.next_due === today) chips.push(`<span class="chip due">Heute</span>`);
+  else if (c.next_due === addDaysISO(1)) chips.push(`<span class="chip">Morgen</span>`);
+  else chips.push(`<span class="chip">${esc(fmtDate(c.next_due))}</span>`);
+  chips.push(`<span class="chip">${esc(intLabel(c.interval_days))}</span>`);
+  if (c.mode==="fixed") chips.push(`<span class="chip">${esc(c.assigned_to===S.user.id?"Ich":nameOf(c.assigned_to))}</span>`);
+  else if (c.mode==="rotate") chips.push(`<span class="chip">🔄 ${c.assigned_to ? esc(c.assigned_to===S.user.id?"Ich bin dran":nameOf(c.assigned_to)+" ist dran") : "abwechselnd"}</span>`);
+  else chips.push(`<span class="chip">Egal wer</span>`);
+  if (c.last_done_at) chips.push(`<span class="chip">zuletzt ${esc(nameOf(c.last_done_by)||"")} ${new Date(c.last_done_at).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})}</span>`);
+  return `<div class="row tap" data-id="${c.id}" data-kind="chore">
+    <button class="check" data-act="done-chore" aria-label="Erledigt"></button>
+    <div class="main" data-act="edit-chore"><div class="title">${esc(c.title)}</div><div class="meta">${chips.join("")}</div></div></div>`;
+}
+function renderChores(){
+  $("chore-list").innerHTML = S.chores.length ? S.chores.map(choreRow).join("") : `<div class="empty">Noch keine Aufgaben</div>`;
+  const cur = $("chore-who").value; $("chore-who").innerHTML = whoOptions(); if (cur && [...$("chore-who").options].some(o=>o.value===cur)) $("chore-who").value = cur;
+  if (!$("chore-int").options.length){ $("chore-int").innerHTML = INTERVALS.map(([d,l]) => `<option value="${d}">${l}</option>`).join(""); $("chore-int").value = "7"; }
+  badge("b-chores", S.chores.filter(c => c.next_due <= todayISO()).length);
+}
+function parseWho(v){ return v.startsWith("fixed:") ? { mode:"fixed", assigned_to:v.slice(6) } : v==="rotate" ? { mode:"rotate", assigned_to:S.user.id } : { mode:"anyone", assigned_to:null }; }
+$("chore-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const title = $("chore-title").value.trim(); if (!title) return toast("Bitte einen Namen eingeben");
+  const row = { household_id:S.household.id, title, interval_days:Number($("chore-int").value), next_due:todayISO(), ...parseWho($("chore-who").value) };
+  $("chore-title").value = "";
+  const { error } = await sb.from("chores").insert(row);
+  if (error) return toast(germanError(error));
+  await loadChores(); renderChores(); renderToday(); toast("Aufgabe angelegt");
+});
+function openChoreSheet(c){
+  const bg = document.createElement("div"); bg.className = "sheet-bg";
+  bg.innerHTML = `<div class="sheet">
+    <h3>Aufgabe bearbeiten</h3>
+    <label>Name</label><input id="ce-title" type="text" value="${esc(c.title)}">
+    <div class="opts">
+      <div><label>Rhythmus</label><select id="ce-int">${INTERVALS.map(([d,l]) => `<option value="${d}" ${d===c.interval_days?"selected":""}>${l}</option>`).join("")}${INTERVALS.some(x=>x[0]===c.interval_days)?"":`<option value="${c.interval_days}" selected>alle ${c.interval_days} Tage</option>`}</select></div>
+      <div><label>Wer</label><select id="ce-who">${whoOptions()}</select></div>
+      <div class="full"><label>Nächstes Mal fällig</label><input id="ce-due" type="date" value="${c.next_due}"></div>
+      <button class="btn full" id="ce-save">Speichern</button>
+      <button class="btn danger full" id="ce-del">Aufgabe löschen</button>
+      <button class="btn ghost full" id="ce-cancel" style="width:100%">Abbrechen</button>
+    </div></div>`;
+  document.body.appendChild(bg);
+  bg.querySelector("#ce-who").value = whoValue(c);
+  const close = () => bg.remove();
+  bg.addEventListener("click", (e) => { if (e.target === bg) close(); });
+  bg.querySelector("#ce-cancel").onclick = close;
+  bg.querySelector("#ce-save").onclick = async () => {
+    const who = parseWho(bg.querySelector("#ce-who").value);
+    if (who.mode==="rotate" && c.mode==="rotate") who.assigned_to = c.assigned_to || S.user.id;
+    const upd = { title: bg.querySelector("#ce-title").value.trim() || c.title, interval_days:Number(bg.querySelector("#ce-int").value), next_due: bg.querySelector("#ce-due").value || c.next_due, ...who };
+    const { error } = await sb.from("chores").update(upd).eq("id", c.id);
+    if (error) return toast(germanError(error));
+    close(); await loadChores(); renderChores(); renderToday(); toast("Gespeichert");
+  };
+  bg.querySelector("#ce-del").onclick = async () => {
+    if (!confirm(`„${c.title}“ löschen?`)) return;
+    const { error } = await sb.from("chores").delete().eq("id", c.id);
+    if (error) return toast(germanError(error));
+    close(); await loadChores(); renderChores(); renderToday();
+  };
+}
 
 // ---------- Kosten ----------
 const eur = (n) => Number(n).toLocaleString("de-DE", { style:"currency", currency:"EUR" });
