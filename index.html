@@ -270,7 +270,7 @@
       <div class="sub" style="margin:0" id="m-email"></div>
       <button class="btn danger" id="m-logout">Abmelden</button>
     </div>
-    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 0.4 · Kalender</p>
+    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 0.4.1 · Kalender</p>
   </section>
 
   <nav>
@@ -746,7 +746,15 @@ $("m-name-save").addEventListener("click", async () => {
 $("m-logout").addEventListener("click", () => { if (confirm("Wirklich abmelden?")) sb.auth.signOut(); });
 
 // ---------- Service Worker ----------
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+if ("serviceWorker" in navigator){
+  // Neue Version automatisch laden, sobald sie bereitsteht
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded){ reloaded = true; location.reload(); } });
+  navigator.serviceWorker.register("sw.js", { updateViaCache:"none" }).then(reg => {
+    reg.update().catch(()=>{});
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(()=>{}); });
+  }).catch(()=>{});
+}
 
 boot().catch(err => { show("v-auth"); msg("auth-msg", germanError(err)); });
 </script>
