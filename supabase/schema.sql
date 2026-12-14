@@ -358,3 +358,10 @@ alter table public.expenses add column if not exists split text not null default
 -- get_waste_feed(p_household) + Edge Function "abfall": öffentlicher ICS-Feed mit Erinnerung am Vorabend
 --   und automatischem Hinweis 30 Tage vor dem letzten Termin.
 -- Vollständige Definition: Supabase-Migrationen "hund_und_abfall" und "abfall_feed_funktion".
+
+-- ===== KI-Angebotssuche (14.12.2026) =====
+-- offer_requests(scope shopping|item, list_item_id, status pending|done|error, message)
+-- offers(shopping_item_id|list_item_id, store, product, price, old_price, valid_until, url, note)
+-- View offer_work (nur für Server/KI-Aufgabe): offene Anfragen inkl. Artikel als JSON.
+-- Eine geplante Claude-Aufgabe bearbeitet stündlich (7–22 Uhr) offene Anfragen per Websuche.
+-- Vollständige Definition: Supabase-Migration "ki_angebotssuche".
