@@ -116,6 +116,14 @@
   .lrow .cnt{color:var(--muted);font-size:14px;flex:none}
   a.chip{text-decoration:none;color:var(--brand);background:var(--brand-soft)}
   .hint{font-size:13px;color:var(--muted);margin:6px 2px 0}
+  .banner{background:#FFF4D6;color:#7A5A00;border-radius:var(--radius);padding:12px 14px;margin-top:14px;font-size:15px;border:0;width:100%;text-align:left}
+  .piet-tile{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px}
+  .piet-tile .big{font-size:30px}
+  .chart{width:100%;height:auto;display:block}
+  .kpi{display:flex;gap:10px;margin-bottom:8px}
+  .kpi div{flex:1}
+  .kpi .v{font-size:24px;font-weight:700}
+  .kpi .k{font-size:13px;color:var(--muted)}
   .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--safe-bottom) + 80px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:90vw}
   .install{background:var(--accent-soft);color:#7A3B2A;border-radius:var(--radius);padding:12px 14px;font-size:14px;margin-bottom:12px}
 </style>
@@ -176,6 +184,8 @@
       <button class="tile" data-go="shop"><div class="n" id="tile-shop">0</div><div class="l">auf der Einkaufsliste</div></button>
       <button class="tile" data-go="todo"><div class="n" id="tile-todo">0</div><div class="l">offene To-dos</div></button>
     </div>
+    <button class="tile piet-tile" data-go="dog"><span class="big">🐶</span><div><div style="font-weight:700;font-size:17px">Piet</div><div class="l" id="tile-dog">Futter · Gewicht · Gesundheit</div></div></button>
+    <button class="banner hidden" id="waste-banner" data-go="more"></button>
     <div id="today-chores-wrap" class="hidden">
       <h2>Haushalt heute</h2>
       <div class="list" id="today-chores"></div>
@@ -274,6 +284,31 @@
     <div class="list" id="cost-history"></div>
   </section>
 
+  <!-- Piet -->
+  <section id="t-dog" class="wrap hidden">
+    <button class="back" data-go="today">‹ Zurück</button>
+    <h1>🐶 Piet</h1>
+    <h2>Futter</h2>
+    <div class="card stack">
+      <div class="sub" style="margin:0">Futtersorte: <b id="dog-food">nicht hinterlegt</b> <button class="btn ghost" id="dog-food-edit" style="padding:0 4px">ändern</button></div>
+      <button class="btn" id="dog-food-low">🥫 Futter fast leer → auf die Einkaufsliste</button>
+    </div>
+    <h2>Gesundheit</h2>
+    <div class="list" id="dog-health"></div>
+    <div style="margin-top:10px"><button class="btn secondary" id="dog-health-add">+ Eintrag (Impfung, Entwurmung, Tierarzt …)</button></div>
+    <h2>Gewicht</h2>
+    <div class="card">
+      <div class="kpi" id="dog-kpi"></div>
+      <div id="dog-chart"></div>
+      <form id="dog-weight-form" class="opts" autocomplete="off" style="margin-top:6px">
+        <div><label for="dw-kg" style="margin-top:4px">Gewicht (kg)</label><input id="dw-kg" type="text" inputmode="decimal" placeholder="z. B. 29,5"></div>
+        <div><label for="dw-date" style="margin-top:4px">Datum</label><input id="dw-date" type="date"></div>
+        <button class="btn full" type="submit">Gewicht eintragen</button>
+      </form>
+    </div>
+    <details style="margin-top:12px"><summary><h2 style="display:inline-block;margin:0 4px">Alle Messungen ›</h2></summary><div class="list" id="dog-weights" style="margin-top:8px"></div></details>
+  </section>
+
   <!-- Listen -->
   <section id="t-lists" class="wrap hidden">
     <div id="lists-overview">
@@ -321,7 +356,10 @@
     <h2>Müllabfuhr-Kalender</h2>
     <div class="card stack">
       <div class="sub" style="margin:0">Gelber Sack, Schadstoffsammlung und Schrott als Abo in deinem iPhone-Kalender – mit Erinnerung am Vorabend um 18 Uhr.</div>
+      <div class="sub" style="margin:0" id="m-waste-range"></div>
       <a class="btn secondary" id="m-waste" href="#" style="text-decoration:none">📅 Im iPhone-Kalender abonnieren</a>
+      <label class="btn" style="margin:0;color:#fff;font-size:16px">⬆️ Abfallkalender aktualisieren (ICS-Datei)<input id="m-waste-file" type="file" accept=".ics,text/calendar" style="display:none"></label>
+      <div class="sub" style="margin:0;font-size:13px">Neue Termine: auf awg-info.de → Abfuhrtermine → Ort + Abfallarten wählen → „ICS“ → Datei speichern → hier hochladen. Doppelte Termine werden automatisch erkannt.</div>
     </div>
     <h2>Dein Name</h2>
     <div class="card addbar">
@@ -333,7 +371,7 @@
       <div class="sub" style="margin:0" id="m-email"></div>
       <button class="btn danger" id="m-logout">Abmelden</button>
     </div>
-    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 0.7.1 · Listen</p>
+    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 0.8 · Piet & Abfall</p>
   </section>
 
   <nav>
@@ -385,7 +423,7 @@ function germanError(e){
 }
 
 // ---------- Zustand ----------
-const S = { user:null, household:null, members:[], items:[], todos:[], expenses:[], settlements:[], chores:[], lists:[], listItems:[], openList:null, tab:"today", todoFilter:"all", channel:null };
+const S = { user:null, household:null, members:[], items:[], todos:[], expenses:[], settlements:[], chores:[], lists:[], listItems:[], openList:null, waste:null, pet:null, weights:[], health:[], tab:"today", todoFilter:"all", channel:null };
 
 // ---------- Kategorien Einkauf (Reihenfolge = Weg durch den Markt) ----------
 const CATS = ["Obst & Gemüse","Brot & Backwaren","Kühlregal","Fleisch & Fisch","Tiefkühl","Vorrat","Süßes & Snacks","Getränke","Drogerie","Haushalt","Hund","Sonstiges"];
@@ -436,7 +474,7 @@ async function loadHousehold(){
   if (error){ show("v-setup"); msg("setup-msg", germanError(error)); return; }
   if (!data || !data.length){ show("v-setup"); return; }
   S.household = data[0].households;
-  await Promise.all([loadMembers(), loadItems(), loadTodos(), loadCosts(), loadChores(), loadLists()]);
+  await Promise.all([loadMembers(), loadItems(), loadTodos(), loadCosts(), loadChores(), loadLists(), loadDog()]);
   subscribe();
   show("v-app");
   renderAll();
@@ -481,6 +519,9 @@ function subscribe(){
   S.channel = sb.channel("hh-"+S.household.id)
     .on("postgres_changes", { event:"*", schema:"public", table:"shopping_items", filter:f }, async () => { await loadItems(); renderShop(); renderToday(); })
     .on("postgres_changes", { event:"*", schema:"public", table:"todos", filter:f }, async () => { await loadTodos(); renderTodos(); renderToday(); })
+    .on("postgres_changes", { event:"*", schema:"public", table:"pet_health", filter:f }, async () => { await loadDog(); renderDog(); renderToday(); })
+    .on("postgres_changes", { event:"*", schema:"public", table:"pet_weights", filter:f }, async () => { await loadDog(); renderDog(); })
+    .on("postgres_changes", { event:"*", schema:"public", table:"pets", filter:f }, async () => { await loadDog(); renderDog(); })
     .on("postgres_changes", { event:"*", schema:"public", table:"lists", filter:f }, async () => { await loadLists(); renderLists(); })
     .on("postgres_changes", { event:"*", schema:"public", table:"list_items", filter:f }, async () => { await loadLists(); renderLists(); })
     .on("postgres_changes", { event:"*", schema:"public", table:"chores", filter:f }, async () => { await loadChores(); renderChores(); renderToday(); })
@@ -493,7 +534,7 @@ function teardown(){ if (S.channel){ sb.removeChannel(S.channel); S.channel=null
 
 document.addEventListener("visibilitychange", async () => {
   if (document.visibilityState === "visible" && S.household){
-    await Promise.all([loadMembers(), loadItems(), loadTodos(), loadCosts(), loadChores(), loadLists()]); renderAll(); loadCalendar();
+    await Promise.all([loadMembers(), loadItems(), loadTodos(), loadCosts(), loadChores(), loadLists(), loadDog()]); renderAll(); loadCalendar(); loadWaste();
   }
 });
 
@@ -550,7 +591,7 @@ $("s-logout").addEventListener("click", () => sb.auth.signOut());
 // ---------- Tabs ----------
 function switchTab(t){
   S.tab = t;
-  ["today","shop","todo","chores","cost","lists","more"].forEach(x => $("t-"+x).classList.toggle("hidden", x!==t));
+  ["today","shop","todo","chores","cost","lists","more","dog"].forEach(x => $("t-"+x).classList.toggle("hidden", x!==t));
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab===t));
   window.scrollTo(0,0);
 }
@@ -561,7 +602,7 @@ $("go-settings").addEventListener("click", () => switchTab("more"));
 // ---------- Render ----------
 const nameOf = (uid) => (S.members.find(m => m.user_id===uid)?.display_name) || "";
 const me = () => S.members.find(m => m.user_id===S.user.id);
-function renderAll(){ renderToday(); renderShop(); renderTodos(); renderChores(); renderCosts(); renderLists(); renderMore(); renderWhoSelect(); }
+function renderAll(){ renderToday(); renderShop(); renderTodos(); renderChores(); renderCosts(); renderLists(); renderDog(); renderMore(); renderWhoSelect(); }
 
 function badge(id, n){ const b=$(id); b.textContent=n; b.classList.toggle("hidden", !n); }
 
@@ -761,13 +802,10 @@ async function loadCalendar(){
 
 // ---------- Müllabfuhr ----------
 let WASTE = null;
+const WASTE_EMOJI = { "Gelber Sack/Gelbe Tonne":"🟡", "Schadstoffsammlung":"☣️", "Schrott":"🔩" };
 async function loadWaste(){
-  try{
-    const txt = await (await fetch("abfall.ics", { cache:"no-cache" })).text();
-    WASTE = [...txt.matchAll(/BEGIN:VEVENT[\s\S]*?DTSTART;VALUE=DATE:(\d{8})[\s\S]*?SUMMARY:(.*)[\s\S]*?END:VEVENT/g)]
-      .map(m => ({ date:`${m[1].slice(0,4)}-${m[1].slice(4,6)}-${m[1].slice(6,8)}`, title:m[2].trim() }))
-      .sort((a,b) => a.date.localeCompare(b.date));
-  }catch{ WASTE = []; }
+  const { data, error } = await sb.from("waste_events").select("event_date,title").eq("household_id", S.household.id).order("event_date");
+  WASTE = error ? [] : data.map(w => ({ date:w.event_date, title:`${WASTE_EMOJI[w.title]||"🗑️"} ${w.title}` }));
   renderWaste();
 }
 function renderWaste(){
@@ -779,8 +817,143 @@ function renderWaste(){
     const cls = w.date === today || w.date === addDaysISO(1) ? "due" : "";
     return `<div class="row"><div class="main"><div class="title">${esc(w.title)}</div><div class="meta"><span class="chip ${cls}">${esc(label)}</span></div></div></div>`;
   }).join("") : `<div class="empty">Keine Termine hinterlegt</div>`;
+  // Ablauf-Hinweis 30 Tage vor dem letzten Termin
+  const last = WASTE.length ? WASTE[WASTE.length-1].date : null;
+  const warn = !last || last <= addDaysISO(30);
+  $("waste-banner").classList.toggle("hidden", !warn);
+  $("waste-banner").innerHTML = last ? `⚠️ Der Abfallkalender läuft am <b>${esc(fmtDate(last))}</b> aus. Jetzt neue Termine hochladen ›` : `⚠️ Kein Abfallkalender hinterlegt. Jetzt Termine hochladen ›`;
+  $("m-waste-range").textContent = last ? `Hinterlegt bis: ${new Date(last+"T12:00:00").toLocaleDateString("de-DE")} (${WASTE.length} Termine)` : "Noch keine Termine hinterlegt.";
+  if (S.household) $("m-waste").href = `webcal://${SUPABASE_URL.replace(/^https?:\/\//,"")}/functions/v1/abfall?h=${S.household.id}`;
 }
-$("m-waste").href = "webcal://" + new URL("abfall.ics", location.href).href.replace(/^https?:\/\//, "");
+// ICS der AWG hochladen → Termine speichern (doppelte über UID erkannt)
+$("m-waste-file").addEventListener("change", async (e) => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try{
+    const txt = (await f.text()).replace(/\r\n[ \t]/g, "");
+    const rows = [...txt.matchAll(/BEGIN:VEVENT([\s\S]*?)END:VEVENT/g)].map(m => {
+      const b = m[1]; const g = (k) => (b.match(new RegExp("^" + k + "(?:;[^:\\r\\n]*)?:(.*)$", "m"))||[])[1]?.trim();
+      const d = (g("DTSTART")||"").slice(0,8); if (!/^\d{8}$/.test(d)) return null;
+      const unesc = (x) => (x||"").replace(/\\n/g," ").replace(/\\([,;\\])/g,"$1");
+      return { household_id:S.household.id, uid:g("UID") || `${d}-${g("SUMMARY")}`, event_date:`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}`, title:unesc(g("SUMMARY")), description:unesc(g("DESCRIPTION"))||null, updated_at:new Date().toISOString() };
+    }).filter(Boolean);
+    if (!rows.length) return toast("In der Datei wurden keine Termine gefunden");
+    const { error } = await sb.from("waste_events").upsert(rows, { onConflict:"household_id,uid" });
+    if (error) return toast(germanError(error));
+    await loadWaste();
+    toast(`✓ ${rows.length} Termine übernommen – gültig bis ${fmtDate(WASTE[WASTE.length-1].date)}`);
+  }catch(err){ toast("Datei konnte nicht gelesen werden"); }
+});
+
+// ---------- Piet ----------
+async function loadDog(){
+  const p = await sb.from("pets").select("*").eq("household_id", S.household.id).order("created_at").limit(1);
+  S.pet = p.data?.[0] || null; if (!S.pet) return;
+  const [w, h] = await Promise.all([
+    sb.from("pet_weights").select("*").eq("pet_id", S.pet.id).order("measured_on"),
+    sb.from("pet_health").select("*").eq("pet_id", S.pet.id).order("done_on", { ascending:false })
+  ]);
+  S.weights = w.data || []; S.health = h.data || [];
+}
+const HEALTH_KINDS = [["Impfung","💉",365],["Entwurmung","🪱",90],["Floh-/Zeckenschutz","🕷️",30],["Tierarzt","🩺",null],["Sonstiges","📝",null]];
+const fmtFull = (iso) => new Date(iso+"T12:00:00").toLocaleDateString("de-DE",{ day:"2-digit", month:"2-digit", year:"numeric" });
+const kg = (n) => Number(n).toLocaleString("de-DE",{ minimumFractionDigits:1, maximumFractionDigits:1 }) + " kg";
+function dueChip(d){
+  if (!d) return ""; const t = todayISO();
+  const cls = d < t ? "over" : d <= addDaysISO(14) ? "due" : "";
+  return `<span class="chip ${cls}">${d < t ? "Überfällig · " : "nächstes Mal "}${esc(fmtDate(d))}</span>`;
+}
+function renderDog(){
+  if (!S.pet) return;
+  $("dog-food").textContent = S.pet.food_name || "nicht hinterlegt";
+  // Gesundheit: je Art der letzte Eintrag
+  const latest = HEALTH_KINDS.map(([k,ico]) => [k, ico, S.health.find(h => h.kind===k)]).filter(([,,h]) => h);
+  $("dog-health").innerHTML = latest.length ? latest.map(([k,ico,h]) => `<div class="row tap" data-hid="${h.id}"><span class="ico" style="font-size:22px;width:30px;text-align:center">${ico}</span>
+    <div class="main"><div class="title">${esc(k)}</div><div class="meta"><span class="chip">zuletzt ${esc(fmtFull(h.done_on))}</span>${dueChip(h.next_due)}${h.note?`<span class="chip">${esc(h.note)}</span>`:""}</div></div></div>`).join("")
+    : `<div class="empty">Noch keine Einträge</div>`;
+  const dueH = latest.filter(([,,h]) => h.next_due && h.next_due <= addDaysISO(14));
+  $("tile-dog").textContent = dueH.length ? `⚠️ ${dueH.map(([k,,h]) => `${k} ${h.next_due < todayISO() ? "überfällig" : "bald fällig"}`).join(" · ")}` : "Futter · Gewicht · Gesundheit";
+  // Gewicht
+  const W = S.weights;
+  if (W.length){
+    const last = W[W.length-1]; const prev = W.length > 1 ? W[W.length-2] : null;
+    const diff = prev ? Number(last.kg) - Number(prev.kg) : 0;
+    $("dog-kpi").innerHTML = `<div><div class="v">${kg(last.kg)}</div><div class="k">aktuell · ${esc(fmtFull(last.measured_on))}</div></div>
+      <div><div class="v">${prev ? (diff>=0?"+":"") + diff.toLocaleString("de-DE",{maximumFractionDigits:1}) + " kg" : "–"}</div><div class="k">seit letzter Messung</div></div>`;
+    $("dog-chart").innerHTML = weightChart(W);
+  } else { $("dog-kpi").innerHTML = `<div class="k">Noch keine Messungen</div>`; $("dog-chart").innerHTML = ""; }
+  $("dog-weights").innerHTML = [...W].reverse().map(w => `<div class="row" data-wid="${w.id}"><div class="main"><div class="title">${kg(w.kg)}</div><div class="meta"><span class="chip">${esc(fmtFull(w.measured_on))}</span></div></div><button class="del" data-wdel="${w.id}" aria-label="Löschen">×</button></div>`).join("");
+  if (!$("dw-date").value) $("dw-date").value = todayISO();
+}
+function weightChart(W){
+  const w = 340, h = 170, pl = 34, pr = 10, pt = 10, pb = 24;
+  const t = W.map(x => new Date(x.measured_on+"T12:00:00").getTime()), v = W.map(x => Number(x.kg));
+  const t0 = Math.min(...t), t1 = Math.max(...t) || t0 + 1;
+  const vmax = Math.ceil(Math.max(...v)/5)*5, vmin = Math.max(0, Math.floor(Math.min(...v)/5)*5);
+  const X = (x) => pl + (t1===t0 ? 0 : (x - t0)/(t1 - t0)) * (w - pl - pr);
+  const Y = (y) => pt + (1 - (y - vmin)/((vmax - vmin)||1)) * (h - pt - pb);
+  const pts = W.map((_,i) => `${X(t[i]).toFixed(1)},${Y(v[i]).toFixed(1)}`).join(" ");
+  const grid = []; for (let g = vmin; g <= vmax; g += 5) grid.push(`<line x1="${pl}" x2="${w-pr}" y1="${Y(g)}" y2="${Y(g)}" stroke="#ECE5DA"/><text x="${pl-6}" y="${Y(g)+4}" font-size="10" text-anchor="end" fill="#7A847F">${g}</text>`);
+  const lbl = (ts) => new Date(ts).toLocaleDateString("de-DE",{ month:"short", year:"2-digit" });
+  return `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Gewichtsverlauf">${grid.join("")}
+    <polyline points="${pts}" fill="none" stroke="#2F6F5E" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${X(t[t.length-1])}" cy="${Y(v[v.length-1])}" r="4" fill="#E07A5F"/>
+    <text x="${pl}" y="${h-6}" font-size="10" fill="#7A847F">${lbl(t0)}</text><text x="${w-pr}" y="${h-6}" font-size="10" text-anchor="end" fill="#7A847F">${lbl(t1)}</text></svg>`;
+}
+$("dog-food-low").addEventListener("click", async () => {
+  const name = S.pet?.food_name ? `Hundefutter (${S.pet.food_name})` : "Hundefutter";
+  if (S.items.some(i => !i.done && /hundefutter/i.test(i.name))) return toast("Hundefutter steht schon auf der Einkaufsliste");
+  const { error } = await sb.from("shopping_items").insert({ household_id:S.household.id, name, category:"Hund" });
+  if (error) return toast(germanError(error));
+  await loadItems(); renderShop(); renderToday(); toast("🥫 Hundefutter steht auf der Einkaufsliste");
+});
+$("dog-food-edit").addEventListener("click", async () => {
+  const v = prompt("Welches Futter bekommt Piet? (z. B. Marke, Sorte, Größe)", S.pet?.food_name || ""); if (v === null) return;
+  const { error } = await sb.from("pets").update({ food_name:v.trim() || null }).eq("id", S.pet.id);
+  if (error) return toast(germanError(error));
+  await loadDog(); renderDog();
+});
+$("dog-weight-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const v = Number($("dw-kg").value.replace(",", ".")); if (!(v > 0 && v < 150)) return toast("Bitte ein Gewicht in kg eingeben");
+  const { error } = await sb.from("pet_weights").upsert({ pet_id:S.pet.id, household_id:S.household.id, measured_on:$("dw-date").value || todayISO(), kg:v }, { onConflict:"pet_id,measured_on" });
+  if (error) return toast(germanError(error));
+  $("dw-kg").value = ""; await loadDog(); renderDog(); toast("Gewicht gespeichert");
+});
+document.addEventListener("click", async (e) => {
+  const d = e.target.closest("[data-wdel]"); if (d){
+    if (!confirm("Messung löschen?")) return;
+    const { error } = await sb.from("pet_weights").delete().eq("id", d.dataset.wdel); if (error) return toast(germanError(error));
+    await loadDog(); renderDog(); return;
+  }
+  const r = e.target.closest("[data-hid]"); if (r){ openHealthSheet(S.health.find(h => h.id===r.dataset.hid)); }
+});
+function openHealthSheet(h){
+  const kind0 = h?.kind || "Entwurmung";
+  const bg = sheet(`<h3>${h ? "Eintrag bearbeiten" : "Neuer Gesundheits-Eintrag"}</h3>
+    <label>Art</label><select id="he-kind">${HEALTH_KINDS.map(([k,ico]) => `<option value="${k}" ${k===kind0?"selected":""}>${ico} ${k}</option>`).join("")}</select>
+    <label>Datum</label><input id="he-date" type="date" value="${h?.done_on || todayISO()}">
+    <label>Nächstes Mal fällig (optional)</label><input id="he-next" type="date" value="${h?.next_due || ""}">
+    <label>Notiz (z. B. Präparat, Tierarzt, Befund)</label><input id="he-note" type="text" value="${esc(h?.note || "")}">
+    ${h ? `<p class="hint">Verlauf: ${S.health.filter(x => x.kind===h.kind).map(x => esc(fmtFull(x.done_on))).join(", ")}</p>` : ""}
+    <div class="stack" style="margin-top:14px"><button class="btn" id="he-save">${h ? "Als neuen Eintrag speichern" : "Speichern"}</button>
+    ${h ? `<button class="btn danger" id="he-del">Diesen Eintrag löschen</button>` : ""}<button class="btn ghost" data-close style="width:100%">Abbrechen</button></div>`);
+  const suggest = () => { const k = bg.querySelector("#he-kind").value; const days = (HEALTH_KINDS.find(x => x[0]===k)||[])[2]; const d = bg.querySelector("#he-date").value;
+    if (days && d && !h){ const n = new Date(d+"T12:00:00"); n.setDate(n.getDate()+days); bg.querySelector("#he-next").value = n.toISOString().slice(0,10); } };
+  if (h){ bg.querySelector("#he-date").value = todayISO(); const days = (HEALTH_KINDS.find(x => x[0]===h.kind)||[])[2]; if (days){ const n = new Date(); n.setDate(n.getDate()+days); bg.querySelector("#he-next").value = n.toISOString().slice(0,10); } }
+  else suggest();
+  bg.querySelector("#he-kind").onchange = suggest; bg.querySelector("#he-date").onchange = suggest;
+  bg.querySelector("#he-save").onclick = async () => {
+    const row = { pet_id:S.pet.id, household_id:S.household.id, kind:bg.querySelector("#he-kind").value, done_on:bg.querySelector("#he-date").value || todayISO(), next_due:bg.querySelector("#he-next").value || null, note:bg.querySelector("#he-note").value.trim() || null };
+    const { error } = await sb.from("pet_health").insert(row); if (error) return toast(germanError(error));
+    bg.remove(); await loadDog(); renderDog(); renderToday(); toast("Gespeichert");
+  };
+  if (h) bg.querySelector("#he-del").onclick = async () => {
+    if (!confirm("Eintrag löschen?")) return;
+    const { error } = await sb.from("pet_health").delete().eq("id", h.id); if (error) return toast(germanError(error));
+    bg.remove(); await loadDog(); renderDog();
+  };
+}
+$("dog-health-add").addEventListener("click", () => openHealthSheet(null));
 
 // ---------- Haushaltsplan ----------
 const INTERVALS = [[1,"täglich"],[2,"alle 2 Tage"],[3,"alle 3 Tage"],[4,"alle 4 Tage"],[7,"wöchentlich"],[14,"alle 2 Wochen"],[21,"alle 3 Wochen"],[30,"monatlich"],[60,"alle 2 Monate"],[90,"alle 3 Monate"],[182,"halbjährlich"],[365,"jährlich"]];
