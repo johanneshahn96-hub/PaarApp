@@ -140,6 +140,17 @@
   .wdays{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
   .wdays button{flex:1;min-width:40px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 0;font-weight:600;color:var(--muted)}
   .wdays button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .trow{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line);min-height:46px}
+  .list .trow:first-child,.dayh+.trow{border-top:0}
+  .trow .t{flex:none;width:50px;font-size:14px;font-weight:600;color:var(--brand);font-variant-numeric:tabular-nums}
+  .trow .t.all{font-weight:500;color:var(--muted);font-size:12px}
+  .trow .main{flex:1;min-width:0}
+  .trow .title{font-size:16px;line-height:1.3}
+  .trow .s{font-size:13px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .trow .s.over{color:var(--warn)}
+  .trow .check{width:24px;height:24px;margin:0 13px}
+  .trow .src{flex:none;font-size:15px;opacity:.85}
+  .subh{padding:8px 14px 4px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
   .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--safe-bottom) + 80px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:90vw}
   .install{background:var(--accent-soft);color:#7A3B2A;border-radius:var(--radius);padding:12px 14px;font-size:14px;margin-bottom:12px}
 </style>
@@ -206,6 +217,7 @@
     <button class="tile piet-tile" data-go="dog"><span class="big">🐶</span><div><div style="font-weight:700;font-size:17px">Piet</div><div class="l" id="tile-dog">Futter · Gewicht · Gesundheit</div></div></button>
     <h2>Heute</h2>
     <div class="list" id="today-now"></div>
+    <div class="list hidden" id="today-tasks" style="margin-top:10px"></div>
     <h2>Diese Woche</h2>
     <div class="list" id="today-week"></div>
     <details id="today-later-wrap" class="hidden" style="margin-top:12px">
@@ -396,7 +408,7 @@
       <div class="sub" style="margin:0" id="m-email"></div>
       <button class="btn danger" id="m-logout">Abmelden</button>
     </div>
-    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 1.3.1 · Piets Einkaufsliste</p>
+    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 1.4 · Übersichtlicher Start</p>
   </section>
 
   <nav>
@@ -661,17 +673,33 @@ function renderToday(){
   $("tile-shop").textContent = openItems; $("tile-todo").textContent = open.length; $("tile-chores").textContent = choresDue.length;
   $("tile-cost").textContent = balanceText(true);
   badge("b-shop", openItems); badge("b-todo", open.filter(t => t.due_date && t.due_date <= today).length);
-  // Alle Einträge sammeln: [Tag, Sortierschlüssel, HTML]
+  // Termine (Kalender, Müll, Piet) als kompakte Zeilen: [Tag, Sortierschlüssel, HTML]
   const E = [];
   const clampDay = (d) => d < today ? today : d;
-  for (const t of open) if (t.due_date && t.due_date <= later) E.push([clampDay(t.due_date), "2" + t.due_date, todoRow(t, true)]);
-  for (const c of S.chores) if (c.next_due <= week) E.push([clampDay(c.next_due), "3" + c.next_due, choreRow(c)]);
-  for (const e of (S.cal?.configured ? S.cal.events : [])) if (e.day <= later) E.push([e.day, e.allDay ? "0" : "1" + e.start, calRow(e)]);
-  for (const w of (WASTE || [])) if (w.date >= today && w.date <= week) E.push([w.date, "0", simpleRow(w.title.split(" ")[0], w.title.split(" ").slice(1).join(" "), [w.date === addDaysISO(1) ? "Morgen früh – heute Abend rausstellen" : ""])]);
-  for (const [k, ico, hrec] of dogDue()) if (hrec.next_due <= week) E.push([clampDay(hrec.next_due), "4", simpleRow(ico, `Piet: ${k}`, [hrec.next_due < today ? `überfällig seit ${fmtDate(hrec.next_due)}` : ""], "dog")]);
+  for (const e of (S.cal?.configured ? S.cal.events : [])) if (e.day <= later)
+    E.push([e.day, e.allDay ? "0" : "1" + e.start, tRow(e.allDay ? "" : new Date(e.start).toLocaleTimeString("de-DE",{ hour:"2-digit", minute:"2-digit" }), e.title, [e.location, (S.cal.calendars > 1 ? e.calendar : null)].filter(Boolean).join(" · "), "📅")]);
+  for (const w of (WASTE || [])) if (w.date >= today && w.date <= week){
+    const [ico, ...rest] = w.title.split(" ");
+    E.push([w.date, "0", tRow("", rest.join(" "), w.date === addDaysISO(1) ? "heute Abend rausstellen" : "", ico, w.date === addDaysISO(1))]);
+    if (w.date === addDaysISO(1)) E.push([today, "9", tRow("abends", `${rest.join(" ")} rausstellen`, "Abholung morgen früh", ico, true)]);
+  }
+  for (const [k, ico, hrec] of dogDue()) if (hrec.next_due <= week)
+    E.push([clampDay(hrec.next_due), "5", tRow("", `Piet: ${k}`, hrec.next_due < today ? `überfällig seit ${fmtDate(hrec.next_due)}` : "fällig", ico, hrec.next_due < today, "dog")]);
+  // To-dos mit Datum gehören in die Tagesansicht
+  for (const t of open) if (t.due_date && t.due_date > today && t.due_date <= later)
+    E.push([t.due_date, "4", taskRow("todo", t.id, t.title, ["To-do", t.assigned_to ? (t.assigned_to===S.user.id ? "Ich" : nameOf(t.assigned_to)) : "Beide", t.is_private ? "🔒" : ""].filter(Boolean).join(" · "))]);
   E.sort((a,b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]));
   const nowList = E.filter(x => x[0] === today), weekList = E.filter(x => x[0] > today && x[0] <= week), laterList = E.filter(x => x[0] > week);
-  $("today-now").innerHTML = nowList.length ? nowList.map(x => x[2]).join("") : `<div class="empty">Heute steht nichts an 🎉</div>`;
+  $("today-now").innerHTML = nowList.length ? nowList.map(x => x[2]).join("") : `<div class="empty">Heute keine Termine</div>`;
+  // Heute zu erledigen: fällige/überfällige To-dos und Haushaltsaufgaben
+  const tasks = [
+    ...open.filter(t => t.due_date && t.due_date <= today).sort(byDue).map(t => taskRow("todo", t.id, t.title,
+      [t.due_date < today ? `überfällig seit ${fmtDate(t.due_date)}` : "To-do", t.assigned_to ? (t.assigned_to===S.user.id ? "Ich" : nameOf(t.assigned_to)) : "Beide"].join(" · "), t.due_date < today)),
+    ...choresDue.map(c => taskRow("chore", c.id, c.title,
+      [c.next_due < today ? `überfällig seit ${fmtDate(c.next_due)}` : "Haushalt", c.mode==="fixed" ? (c.assigned_to===S.user.id ? "Ich" : nameOf(c.assigned_to)) : c.mode==="rotate" ? (c.assigned_to===S.user.id ? "Ich bin dran" : nameOf(c.assigned_to) + " ist dran") : c.mode==="together" ? "Zusammen" : ""].filter(Boolean).join(" · "), c.next_due < today))
+  ];
+  $("today-tasks").classList.toggle("hidden", !tasks.length);
+  $("today-tasks").innerHTML = tasks.length ? `<div class="subh">Zu erledigen (${tasks.length})</div>` + tasks.join("") : "";
   $("today-week").innerHTML = grouped(weekList) || `<div class="empty">Keine Termine in den nächsten 7 Tagen</div>`;
   $("today-later-wrap").classList.toggle("hidden", !laterList.length);
   $("today-later").innerHTML = grouped(laterList);
@@ -688,6 +716,14 @@ function grouped(list){
     html += row;
   }
   return html;
+}
+function tRow(time, title, sub, ico, warn, go){
+  return `<div class="trow ${go?"tap":""}" ${go?`data-go2="${go}"`:""}><div class="t ${time?"":"all"}">${esc(time || "ganzt.")}</div>
+    <div class="main"><div class="title">${esc(title)}</div>${sub?`<div class="s ${warn?"over":""}">${esc(sub)}</div>`:""}</div><span class="src">${ico}</span></div>`;
+}
+function taskRow(kind, id, title, sub, warn){
+  return `<div class="row trow" data-id="${id}"><button class="check" data-act="${kind==="todo"?"toggle-todo":"done-chore"}" aria-label="Erledigt"></button>
+    <div class="main"><div class="title">${esc(title)}</div>${sub?`<div class="s ${warn?"over":""}">${esc(sub)}</div>`:""}</div></div>`;
 }
 function simpleRow(ico, title, chips, go){
   const c = chips.filter(Boolean).map(x => `<span class="chip ${/überfällig|rausstellen/.test(x)?"over":""}">${esc(x)}</span>`).join("");
