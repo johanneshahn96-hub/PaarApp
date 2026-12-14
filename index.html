@@ -124,6 +124,18 @@
   .kpi div{flex:1}
   .kpi .v{font-size:24px;font-weight:700}
   .kpi .k{font-size:13px;color:var(--muted)}
+  .tiles4{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+  .tiles4 .tile{padding:12px 14px}
+  .tiles4 .n{font-size:24px}
+  .tiles4 .l{font-size:13px}
+  .tile .n.small{font-size:16px;line-height:1.3;padding-top:4px}
+  .dayh{padding:8px 14px 6px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:#FAF7F2;border-top:1px solid var(--line)}
+  .list .dayh:first-child{border-top:0}
+  .dayh.today{color:var(--brand)}
+  .ico-s{font-size:18px;width:26px;text-align:center;flex:none}
+  .mini{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:var(--radius);padding:12px 14px;box-shadow:0 1px 0 var(--line);margin-top:10px;font-size:15px}
+  .icon-btn{flex:none;border:0;background:var(--brand-soft);color:var(--brand);border-radius:10px;padding:6px 8px;font-size:15px}
+  select.compact{min-height:38px;padding:7px 12px;font-size:14px;color:var(--muted)}
   .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--safe-bottom) + 80px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:90vw}
   .install{background:var(--accent-soft);color:#7A3B2A;border-radius:var(--radius);padding:12px 14px;font-size:14px;margin-bottom:12px}
 </style>
@@ -180,28 +192,23 @@
     <div id="install-hint" class="install hidden">Tipp: In Safari auf <b>Teilen</b> → <b>Zum Home-Bildschirm</b> tippen. Dann startet die App im Vollbild.</div>
     <p class="sub" id="today-date" style="margin:0"></p>
     <h1 id="today-hello">Hallo</h1>
-    <div class="tiles" style="margin-top:16px">
-      <button class="tile" data-go="shop"><div class="n" id="tile-shop">0</div><div class="l">auf der Einkaufsliste</div></button>
-      <button class="tile" data-go="todo"><div class="n" id="tile-todo">0</div><div class="l">offene To-dos</div></button>
+    <button class="banner hidden" id="waste-banner" data-go="more"></button>
+    <div class="tiles4">
+      <button class="tile" data-go="shop"><div class="n" id="tile-shop">0</div><div class="l">🛒 auf der Einkaufsliste</div></button>
+      <button class="tile" data-go="todo"><div class="n" id="tile-todo">0</div><div class="l">✅ offene To-dos</div></button>
+      <button class="tile" data-go="chores"><div class="n" id="tile-chores">0</div><div class="l">⚡ Haushalt heute fällig</div></button>
+      <button class="tile" data-go="cost"><div class="n small" id="tile-cost">–</div><div class="l">💶 Kosten-Stand</div></button>
     </div>
     <button class="tile piet-tile" data-go="dog"><span class="big">🐶</span><div><div style="font-weight:700;font-size:17px">Piet</div><div class="l" id="tile-dog">Futter · Gewicht · Gesundheit</div></div></button>
-    <button class="banner hidden" id="waste-banner" data-go="more"></button>
-    <div id="today-chores-wrap" class="hidden">
-      <h2>Haushalt heute</h2>
-      <div class="list" id="today-chores"></div>
-    </div>
-    <h2>Fällig &amp; überfällig</h2>
-    <div class="list" id="today-due"></div>
-    <h2>Nächste 7 Tage</h2>
+    <h2>Heute</h2>
+    <div class="list" id="today-now"></div>
+    <h2>Diese Woche</h2>
     <div class="list" id="today-week"></div>
-    <div id="cal-wrap" class="hidden">
-      <h2>Termine (nächste 14 Tage)</h2>
-      <div class="list" id="today-cal"></div>
-    </div>
-    <h2>Nächste Abfuhr</h2>
-    <div class="list" id="today-waste"><div class="empty">Lädt …</div></div>
-    <h2>Bald verfügbar</h2>
-    <div class="card soon">✨ Weitere Ideen: Bucket-/Date-Liste, Warenkorb, Packliste</div>
+    <details id="today-later-wrap" class="hidden" style="margin-top:12px">
+      <summary><h2 style="display:inline-block;margin:0 4px">Danach (bis 14 Tage) ›</h2></summary>
+      <div class="list" id="today-later" style="margin-top:8px"></div>
+    </details>
+    <div class="mini" id="today-waste-next"></div>
   </section>
 
   <!-- Einkauf -->
@@ -213,13 +220,14 @@
       <button class="btn" type="submit" aria-label="Hinzufügen">+</button>
     </form>
     <p class="hint">🎤 Tipp: Mikrofon auf der Tastatur nutzen. „Milch, Eier und Brot“ wird zu 3 Artikeln.</p>
-    <div class="card stack" style="margin-top:12px">
+    <select id="shop-cat" class="compact" style="margin-top:8px"></select>
+    <div class="quick" id="shop-quick"></div>
+    <div id="shop-groups"></div>
+    <div class="card stack" style="margin-top:18px">
+      <h2 style="margin:0 2px">Angebote</h2>
       <button class="btn secondary" id="offer-start">🏷️ KI-Angebotssuche starten</button>
       <div class="hint" id="offer-status" style="margin:0">Sucht Angebote für eure offenen Artikel bei Edeka, Lidl, Netto, Aldi Süd, Kaufland, Rewe, dm und Rossmann (Raum 75378).</div>
     </div>
-    <select id="shop-cat" style="margin-top:8px"></select>
-    <div class="quick" id="shop-quick"></div>
-    <div id="shop-groups"></div>
     <details id="shop-done-wrap" class="hidden" style="margin-top:20px">
       <summary><h2 style="display:inline-block;margin:0 4px 8px">Im Wagen (<span id="shop-done-n">0</span>) ›</h2></summary>
       <div class="list" id="shop-done"></div>
@@ -375,7 +383,7 @@
       <div class="sub" style="margin:0" id="m-email"></div>
       <button class="btn danger" id="m-logout">Abmelden</button>
     </div>
-    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 0.9.1 · KI-Angebote</p>
+    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 1.0 · Überarbeitet</p>
   </section>
 
   <nav>
@@ -427,7 +435,7 @@ function germanError(e){
 }
 
 // ---------- Zustand ----------
-const S = { user:null, household:null, members:[], items:[], todos:[], expenses:[], settlements:[], chores:[], lists:[], listItems:[], openList:null, waste:null, pet:null, weights:[], health:[], offers:[], offerReqs:[], tab:"today", todoFilter:"all", channel:null };
+const S = { user:null, household:null, members:[], items:[], todos:[], expenses:[], settlements:[], chores:[], lists:[], listItems:[], openList:null, waste:null, pet:null, weights:[], health:[], offers:[], offerReqs:[], cal:null, tab:"today", todoFilter:"all", channel:null };
 
 // ---------- Kategorien Einkauf (Reihenfolge = Weg durch den Markt) ----------
 const CATS = ["Obst & Gemüse","Brot & Backwaren","Kühlregal","Fleisch & Fisch","Tiefkühl","Vorrat","Süßes & Snacks","Getränke","Drogerie","Haushalt","Hund","Sonstiges"];
@@ -618,11 +626,12 @@ function switchTab(t){
 document.querySelector("nav").addEventListener("click", (e) => { const b=e.target.closest("button"); if (b) switchTab(b.dataset.tab); });
 document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.go)));
 $("go-settings").addEventListener("click", () => switchTab("more"));
+document.addEventListener("click", (e) => { const g = e.target.closest("[data-go2]"); if (g && !e.target.closest("[data-act]")) switchTab(g.dataset.go2); });
 
 // ---------- Render ----------
 const nameOf = (uid) => (S.members.find(m => m.user_id===uid)?.display_name) || "";
 const me = () => S.members.find(m => m.user_id===S.user.id);
-function renderAll(){ renderToday(); renderShop(); renderTodos(); renderChores(); renderCosts(); renderLists(); renderDog(); renderMore(); renderWhoSelect(); }
+function renderAll(){ renderToday(); renderShop(); renderTodos(); renderChores(); renderCosts(); renderLists(); renderDog(); renderMore(); renderToday(); renderWhoSelect(); }
 
 function badge(id, n){ const b=$(id); b.textContent=n; b.classList.toggle("hidden", !n); }
 
@@ -631,18 +640,59 @@ function renderToday(){
   $("today-date").textContent = now.toLocaleDateString("de-DE",{ weekday:"long", day:"numeric", month:"long" });
   const h = now.getHours(); const greet = h<11?"Guten Morgen":h<18?"Hallo":"Guten Abend";
   $("today-hello").textContent = `${greet}${me()?.display_name ? ", "+me().display_name : ""}`;
+  const today = todayISO(), week = addDaysISO(7), later = addDaysISO(14);
   const openItems = S.items.filter(i => !i.done).length;
   const open = S.todos.filter(t => !t.done);
-  $("tile-shop").textContent = openItems; $("tile-todo").textContent = open.length;
-  badge("b-shop", openItems); badge("b-todo", open.filter(t => t.due_date && t.due_date <= todayISO()).length);
-  const today = todayISO(), week = addDaysISO(7);
-  const due = open.filter(t => t.due_date && t.due_date <= today).sort(byDue);
-  const soon = open.filter(t => t.due_date && t.due_date > today && t.due_date <= week).sort(byDue);
-  $("today-due").innerHTML = due.length ? due.map(todoRow).join("") : `<div class="empty">Nichts fällig 🎉</div>`;
-  const dueChores = S.chores.filter(c => c.next_due <= today);
-  $("today-chores-wrap").classList.toggle("hidden", !dueChores.length);
-  $("today-chores").innerHTML = dueChores.map(choreRow).join("");
-  $("today-week").innerHTML = soon.length ? soon.map(todoRow).join("") : `<div class="empty">Keine Termine in den nächsten 7 Tagen</div>`;
+  const choresDue = S.chores.filter(c => c.next_due <= today);
+  $("tile-shop").textContent = openItems; $("tile-todo").textContent = open.length; $("tile-chores").textContent = choresDue.length;
+  $("tile-cost").textContent = balanceText(true);
+  badge("b-shop", openItems); badge("b-todo", open.filter(t => t.due_date && t.due_date <= today).length);
+  // Alle Einträge sammeln: [Tag, Sortierschlüssel, HTML]
+  const E = [];
+  const clampDay = (d) => d < today ? today : d;
+  for (const t of open) if (t.due_date && t.due_date <= later) E.push([clampDay(t.due_date), "2" + t.due_date, todoRow(t, true)]);
+  for (const c of S.chores) if (c.next_due <= week) E.push([clampDay(c.next_due), "3" + c.next_due, choreRow(c)]);
+  for (const e of (S.cal?.configured ? S.cal.events : [])) if (e.day <= later) E.push([e.day, e.allDay ? "0" : "1" + e.start, calRow(e)]);
+  for (const w of (WASTE || [])) if (w.date >= today && w.date <= week) E.push([w.date, "0", simpleRow(w.title.split(" ")[0], w.title.split(" ").slice(1).join(" "), [w.date === addDaysISO(1) ? "Morgen früh – heute Abend rausstellen" : ""])]);
+  for (const [k, ico, hrec] of dogDue()) if (hrec.next_due <= week) E.push([clampDay(hrec.next_due), "4", simpleRow(ico, `Piet: ${k}`, [hrec.next_due < today ? `überfällig seit ${fmtDate(hrec.next_due)}` : ""], "dog")]);
+  E.sort((a,b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]));
+  const nowList = E.filter(x => x[0] === today), weekList = E.filter(x => x[0] > today && x[0] <= week), laterList = E.filter(x => x[0] > week);
+  $("today-now").innerHTML = nowList.length ? nowList.map(x => x[2]).join("") : `<div class="empty">Heute steht nichts an 🎉</div>`;
+  $("today-week").innerHTML = grouped(weekList) || `<div class="empty">Keine Termine in den nächsten 7 Tagen</div>`;
+  $("today-later-wrap").classList.toggle("hidden", !laterList.length);
+  $("today-later").innerHTML = grouped(laterList);
+  // Nächste Abfuhr außerhalb der Woche als Kurzinfo
+  const nw = (WASTE || []).find(w => w.date > week);
+  const inWeek = (WASTE || []).some(w => w.date >= today && w.date <= week);
+  $("today-waste-next").classList.toggle("hidden", !nw || inWeek);
+  if (nw) $("today-waste-next").innerHTML = `<span class="ico-s">🗑️</span><span>Nächste Abfuhr: <b>${esc(nw.title)}</b> · ${esc(fmtDate(nw.date))}</span>`;
+}
+function grouped(list){
+  let html = "", cur = "";
+  for (const [d,,row] of list){
+    if (d !== cur){ cur = d; html += `<div class="dayh">${esc(d === addDaysISO(1) ? "Morgen · " + fmtDate(d) : fmtDate(d))}</div>`; }
+    html += row;
+  }
+  return html;
+}
+function simpleRow(ico, title, chips, go){
+  const c = chips.filter(Boolean).map(x => `<span class="chip ${/überfällig|rausstellen/.test(x)?"over":""}">${esc(x)}</span>`).join("");
+  return `<div class="row ${go?"tap":""}" ${go?`data-go2="${go}"`:""}><span class="ico-s">${ico}</span><div class="main"><div class="title">${esc(title)}</div>${c?`<div class="meta">${c}</div>`:""}</div></div>`;
+}
+function dogDue(){
+  if (!S.pet) return [];
+  return HEALTH_KINDS.map(([k,ico]) => [k, ico, S.health.find(x => x.kind===k)]).filter(([,,x]) => x && x.next_due);
+}
+function balanceText(short){
+  const open = S.expenses.filter(x => !x.settlement_id);
+  if (S.members.length !== 2) return "–";
+  const [m1, m2] = S.members;
+  const credit = (uid) => open.filter(x => x.paid_by===uid).reduce((a,x) => a + (x.split==="other" ? Number(x.amount) : Number(x.amount)/2), 0);
+  const diff = Math.round((credit(m1.user_id) - credit(m2.user_id))*100)/100;
+  if (!open.length || diff === 0) return "Quitt ✓";
+  const from = diff>0 ? m2 : m1, to = diff>0 ? m1 : m2;
+  const who = (m) => m.user_id===S.user.id ? (short ? "Du" : "Du") : m.display_name;
+  return `${who(from)} → ${to.user_id===S.user.id ? "dir" : to.display_name} ${eur(Math.abs(diff))}`;
 }
 const byDue = (a,b) => (a.due_date||"9999") .localeCompare(b.due_date||"9999") || a.created_at.localeCompare(b.created_at);
 
@@ -697,7 +747,7 @@ function renderTodos(){
   $("todo-list").innerHTML = list.length ? list.map(todoRow).join("") :
     `<div class="empty">${S.todoFilter==="done" ? "Noch nichts erledigt" : "Keine offenen Aufgaben 🎉"}</div>`;
 }
-function todoRow(t){
+function todoRow(t, compact){
   const chips = [];
   if (t.due_date){
     const today = todayISO();
@@ -710,7 +760,7 @@ function todoRow(t){
   return `<div class="row ${t.done?"done":""}" data-id="${t.id}">
     <button class="check ${t.done?"on":""}" data-act="toggle-todo" aria-label="Erledigt"></button>
     <div class="main"><div class="title">${esc(t.title)}</div><div class="meta">${chips.join("")}</div></div>
-    <button class="del" data-act="del-todo" aria-label="Löschen">×</button></div>`;
+    ${compact ? "" : `<button class="del" data-act="del-todo" aria-label="Löschen">×</button>`}</div>`;
 }
 function renderMore(){
   $("m-hname").textContent = S.household?.name || "";
@@ -722,7 +772,7 @@ function renderMore(){
 
 // ---------- Einkauf: Aktionen ----------
 CATS.forEach(c => $("shop-cat").insertAdjacentHTML("beforeend", `<option>${esc(c)}</option>`));
-$("shop-cat").insertAdjacentHTML("afterbegin", `<option value="">Kategorie automatisch</option>`);
+$("shop-cat").insertAdjacentHTML("afterbegin", `<option value="">Kategorie: automatisch erkennen</option>`);
 $("shop-cat").value = "";
 async function addItem(raw){
   if (!raw.trim()) return;
@@ -785,6 +835,11 @@ document.addEventListener("click", async (e) => {
     const i = S.listItems.find(x => x.id===id); if (!i) return; i.done = !i.done; renderListDetail(); renderLists();
     const { error } = await sb.from("list_items").update({ done:i.done, done_at:i.done?new Date().toISOString():null }).eq("id", id);
     if (error) toast(germanError(error));
+  } else if (act==="offer-li"){
+    if (S.offerReqs.some(r => r.list_item_id === id && r.status === "pending")) return toast("Suche läuft bereits");
+    const { error } = await sb.from("offer_requests").insert({ household_id:S.household.id, scope:"item", list_item_id:id });
+    if (error) return toast(germanError(error));
+    await loadOffers(); renderLists(); toast("🔎 Suche gestartet – Ergebnis spätestens in 1 Stunde");
   } else if (act==="edit-li"){
     const i = S.listItems.find(x => x.id===id); if (i) openItemSheet(i);
   } else if (act==="done-chore"){
@@ -812,21 +867,21 @@ async function loadCalendar(){
     const { data:{ session } } = await sb.auth.getSession(); if (!session) return;
     const r = await fetch(`${SUPABASE_URL}/functions/v1/kalender?days=14`, { headers:{ Authorization:`Bearer ${session.access_token}`, apikey:SUPABASE_KEY } });
     const data = await r.json();
-    if (!data.configured){ $("cal-wrap").classList.add("hidden"); return; }
-    $("cal-wrap").classList.remove("hidden");
-    const ev = data.events || [];
-    if (data.error && !ev.length){ $("today-cal").innerHTML = `<div class="empty">${esc(data.error)}</div>`; return; }
     const today = todayISO();
     const dayOf = (e) => e.allDay ? e.start : (() => { const d=new Date(e.start); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); })();
-    const list = ev.filter(e => (e.allDay ? (e.end||e.start) > today : dayOf(e) >= today) || dayOf(e) >= today);
-    $("today-cal").innerHTML = list.length ? list.map(e => {
-      const d = dayOf(e) < today ? today : dayOf(e);
-      const label = d === today ? "Heute" : d === addDaysISO(1) ? "Morgen" : fmtDate(d);
-      const time = e.allDay ? "ganztägig" : new Date(e.start).toLocaleTimeString("de-DE",{ hour:"2-digit", minute:"2-digit" }) + " Uhr";
-      const cls = d === today || d === addDaysISO(1) ? "due" : "";
-      return `<div class="row"><div class="main"><div class="title">${esc(e.title)}</div><div class="meta"><span class="chip ${cls}">${esc(label)}</span><span class="chip">${esc(time)}</span>${e.location?`<span class="chip">📍 ${esc(e.location)}</span>`:""}${(data.calendars>1 && e.calendar)?`<span class="chip">📅 ${esc(e.calendar)}</span>`:""}</div></div></div>`;
-    }).join("") : `<div class="empty">Keine Termine in den nächsten 14 Tagen</div>`;
+    const events = (data.events || [])
+      .filter(e => e.allDay ? ((e.end || e.start) > today) : dayOf(e) >= today)
+      .map(e => ({ ...e, day: dayOf(e) < today ? today : dayOf(e) }));
+    S.cal = { configured: !!data.configured, events, calendars: data.calendars || 1 };
+    renderToday();
   }catch{ /* Kalender optional */ }
+}
+function calRow(e){
+  const d = e.day, today = todayISO();
+  const label = d === today ? "Heute" : d === addDaysISO(1) ? "Morgen" : fmtDate(d);
+  const time = e.allDay ? "ganztägig" : new Date(e.start).toLocaleTimeString("de-DE",{ hour:"2-digit", minute:"2-digit" }) + " Uhr";
+  const cls = d === today || d === addDaysISO(1) ? "due" : "";
+  return `<div class="row"><span class="ico-s">📅</span><div class="main"><div class="title">${esc(e.title)}</div><div class="meta"><span class="chip">${esc(time)}</span>${e.location?`<span class="chip">📍 ${esc(e.location)}</span>`:""}${(S.cal.calendars>1 && e.calendar)?`<span class="chip">${esc(e.calendar)}</span>`:""}</div></div></div>`;
 }
 
 // ---------- Müllabfuhr ----------
@@ -838,7 +893,8 @@ async function loadWaste(){
   renderWaste();
 }
 function renderWaste(){
-  const el = $("today-waste"); if (!el || WASTE === null) return;
+  if (WASTE === null) return; renderToday();
+  const el = { set innerHTML(v){} };
   const today = todayISO();
   const next = WASTE.filter(w => w.date >= today).slice(0,3);
   el.innerHTML = next.length ? next.map(w => {
@@ -1008,7 +1064,8 @@ function choreRow(c){
     <div class="main" data-act="edit-chore"><div class="title">${esc(c.title)}</div><div class="meta">${chips.join("")}</div></div></div>`;
 }
 function renderChores(){
-  $("chore-list").innerHTML = S.chores.length ? S.chores.map(choreRow).join("") : `<div class="empty">Noch keine Aufgaben</div>`;
+  const t0 = todayISO(); const dueC = S.chores.filter(c => c.next_due <= t0), nextC = S.chores.filter(c => c.next_due > t0);
+  $("chore-list").innerHTML = S.chores.length ? (dueC.length ? `<div class="dayh today">Jetzt fällig</div>` + dueC.map(choreRow).join("") : "") + (nextC.length ? `<div class="dayh">Demnächst</div>` + nextC.map(choreRow).join("") : "") : `<div class="empty">Noch keine Aufgaben</div>`;
   const cur = $("chore-who").value; $("chore-who").innerHTML = whoOptions(); if (cur && [...$("chore-who").options].some(o=>o.value===cur)) $("chore-who").value = cur;
   if (!$("chore-int").options.length){ $("chore-int").innerHTML = INTERVALS.map(([d,l]) => `<option value="${d}">${l}</option>`).join(""); $("chore-int").value = "7"; }
   badge("b-chores", S.chores.filter(c => c.next_due <= todayISO()).length);
@@ -1100,8 +1157,9 @@ function itemRow(i, l){
   if (S.offerReqs.some(r => r.list_item_id === i.id && r.status === "pending")) chips.push(`<span class="chip">🔎 Angebotssuche läuft …</span>`);
   const io = offerChips(S.offers.filter(o => o.list_item_id === i.id), 3); if (io) chips.push(io);
   const check = `<button class="check ${i.done?"on":""}" data-act="toggle-li" aria-label="Abhaken"></button>`;
+  const kiBtn = (l.kind==="normal" && !i.done) ? `<button class="icon-btn" data-act="offer-li" aria-label="Angebote suchen">🏷️</button>` : "";
   return `<div class="row tap ${i.done?"done":""}" data-id="${i.id}">${check}
-    <div class="main" data-act="edit-li"><div class="title">${esc(i.title)}</div>${chips.length?`<div class="meta">${chips.join("")}</div>`:""}</div></div>`;
+    <div class="main" data-act="edit-li"><div class="title">${esc(i.title)}</div>${chips.length?`<div class="meta">${chips.join("")}</div>`:""}</div>${kiBtn}</div>`;
 }
 function renderListDetail(){
   const l = S.lists.find(x => x.id===S.openList); if (!l) return;
@@ -1114,6 +1172,7 @@ function renderListDetail(){
   $("ld-items").innerHTML = ordered.length ? ordered.map(i => itemRow(i, l)).join("") : `<div class="empty">Noch leer</div>`;
   const acts = [];
   if (l.kind==="template") acts.push(`<button class="btn" data-la="start">🧳 Reise mit dieser Vorlage starten</button>`);
+  if (l.kind==="normal" && open.length) acts.unshift(`<button class="btn secondary" data-la="offers">🏷️ KI-Angebotssuche für alle offenen Einträge</button><p class="hint" style="margin:0">Einzelne Einträge: 🏷️ neben dem Eintrag tippen. Ergebnis spätestens nach 1 Stunde (7–22 Uhr).</p>`);
   if (done.length) acts.push(`<button class="btn secondary" data-la="${l.kind==="normal"?"clear":"reset"}">${l.kind==="normal"?"Erledigte entfernen":"Alle Haken entfernen (neu packen)"}</button>`);
   acts.push(`<button class="btn ghost" data-la="rename" style="width:100%">Umbenennen</button>`);
   acts.push(`<button class="btn danger" data-la="delete">${l.kind==="trip"?"Reise löschen":l.kind==="template"?"Vorlage löschen":"Liste löschen"}</button>`);
@@ -1131,6 +1190,12 @@ $("ld-actions").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-la]"); if (!b) return; const l = S.lists.find(x => x.id===S.openList); if (!l) return;
   const a = b.dataset.la; let error = null;
   if (a==="start"){ return openTripSheet(l.id); }
+  if (a==="offers"){
+    const todo = itemsOf(l.id).filter(i => !i.done && !S.offerReqs.some(r => r.list_item_id === i.id && r.status === "pending"));
+    if (!todo.length) return toast("Suche läuft bereits für alle Einträge");
+    ({ error } = await sb.from("offer_requests").insert(todo.map(i => ({ household_id:S.household.id, scope:"item", list_item_id:i.id }))));
+    if (!error){ await loadOffers(); renderLists(); return toast(`🔎 Suche für ${todo.length} Einträge gestartet`); }
+  }
   if (a==="clear"){ ({ error } = await sb.from("list_items").delete().eq("list_id", l.id).eq("done", true)); }
   if (a==="reset"){ ({ error } = await sb.from("list_items").update({ done:false, done_at:null }).eq("list_id", l.id)); }
   if (a==="rename"){ const t = prompt("Neuer Name", l.title); if (!t || !t.trim()) return; ({ error } = await sb.from("lists").update({ title:t.trim() }).eq("id", l.id)); }
@@ -1233,6 +1298,7 @@ function renderCosts(){
 }
 const otherName = (uid) => (S.members.find(m => m.user_id !== uid)?.display_name) || "andere Person";
 function renderSplitOptions(){
+  if (typeof renderToday === "function" && S.household) setTimeout(renderToday, 0);
   const sel = $("cost-split"); const cur = sel.value || "half";
   sel.innerHTML = `<option value="half">50 / 50 teilen</option><option value="other">Komplett für ${esc(otherName($("cost-who").value))}</option>`;
   sel.value = cur;
