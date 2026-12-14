@@ -213,6 +213,10 @@
       <button class="btn" type="submit" aria-label="Hinzufügen">+</button>
     </form>
     <p class="hint">🎤 Tipp: Mikrofon auf der Tastatur nutzen. „Milch, Eier und Brot“ wird zu 3 Artikeln.</p>
+    <div class="card stack" style="margin-top:12px">
+      <button class="btn secondary" id="offer-start">🏷️ KI-Angebotssuche starten</button>
+      <div class="hint" id="offer-status" style="margin:0">Sucht Angebote für eure offenen Artikel bei Edeka, Lidl, Netto, Aldi Süd, Kaufland, Rewe, dm und Rossmann (Raum 75378).</div>
+    </div>
     <select id="shop-cat" style="margin-top:8px"></select>
     <div class="quick" id="shop-quick"></div>
     <div id="shop-groups"></div>
@@ -371,7 +375,7 @@
       <div class="sub" style="margin:0" id="m-email"></div>
       <button class="btn danger" id="m-logout">Abmelden</button>
     </div>
-    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 0.8 · Piet & Abfall</p>
+    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 0.9 · KI-Angebote</p>
   </section>
 
   <nav>
@@ -423,7 +427,7 @@ function germanError(e){
 }
 
 // ---------- Zustand ----------
-const S = { user:null, household:null, members:[], items:[], todos:[], expenses:[], settlements:[], chores:[], lists:[], listItems:[], openList:null, waste:null, pet:null, weights:[], health:[], tab:"today", todoFilter:"all", channel:null };
+const S = { user:null, household:null, members:[], items:[], todos:[], expenses:[], settlements:[], chores:[], lists:[], listItems:[], openList:null, waste:null, pet:null, weights:[], health:[], offers:[], offerReqs:[], tab:"today", todoFilter:"all", channel:null };
 
 // ---------- Kategorien Einkauf (Reihenfolge = Weg durch den Markt) ----------
 const CATS = ["Obst & Gemüse","Brot & Backwaren","Kühlregal","Fleisch & Fisch","Tiefkühl","Vorrat","Süßes & Snacks","Getränke","Drogerie","Haushalt","Hund","Sonstiges"];
@@ -474,7 +478,7 @@ async function loadHousehold(){
   if (error){ show("v-setup"); msg("setup-msg", germanError(error)); return; }
   if (!data || !data.length){ show("v-setup"); return; }
   S.household = data[0].households;
-  await Promise.all([loadMembers(), loadItems(), loadTodos(), loadCosts(), loadChores(), loadLists(), loadDog()]);
+  await Promise.all([loadMembers(), loadItems(), loadTodos(), loadCosts(), loadChores(), loadLists(), loadDog(), loadOffers()]);
   subscribe();
   show("v-app");
   renderAll();
@@ -496,6 +500,13 @@ async function loadCosts(){
     sb.from("settlements").select("*").eq("household_id", S.household.id).order("settled_at", { ascending:false })
   ]);
   if (!e.error) S.expenses = e.data; if (!st.error) S.settlements = st.data;
+}
+async function loadOffers(){
+  const [o, r] = await Promise.all([
+    sb.from("offers").select("*").eq("household_id", S.household.id).order("price", { ascending:true, nullsFirst:false }),
+    sb.from("offer_requests").select("*").eq("household_id", S.household.id).order("requested_at", { ascending:false }).limit(50)
+  ]);
+  if (!o.error) S.offers = o.data; if (!r.error) S.offerReqs = r.data;
 }
 async function loadLists(){
   const [l, i] = await Promise.all([
@@ -519,6 +530,8 @@ function subscribe(){
   S.channel = sb.channel("hh-"+S.household.id)
     .on("postgres_changes", { event:"*", schema:"public", table:"shopping_items", filter:f }, async () => { await loadItems(); renderShop(); renderToday(); })
     .on("postgres_changes", { event:"*", schema:"public", table:"todos", filter:f }, async () => { await loadTodos(); renderTodos(); renderToday(); })
+    .on("postgres_changes", { event:"*", schema:"public", table:"offers", filter:f }, async () => { await loadOffers(); renderShop(); renderLists(); })
+    .on("postgres_changes", { event:"*", schema:"public", table:"offer_requests", filter:f }, async () => { await loadOffers(); renderShop(); renderLists(); })
     .on("postgres_changes", { event:"*", schema:"public", table:"pet_health", filter:f }, async () => { await loadDog(); renderDog(); renderToday(); })
     .on("postgres_changes", { event:"*", schema:"public", table:"pet_weights", filter:f }, async () => { await loadDog(); renderDog(); })
     .on("postgres_changes", { event:"*", schema:"public", table:"pets", filter:f }, async () => { await loadDog(); renderDog(); })
@@ -534,7 +547,7 @@ function teardown(){ if (S.channel){ sb.removeChannel(S.channel); S.channel=null
 
 document.addEventListener("visibilitychange", async () => {
   if (document.visibilityState === "visible" && S.household){
-    await Promise.all([loadMembers(), loadItems(), loadTodos(), loadCosts(), loadChores(), loadLists(), loadDog()]); renderAll(); loadCalendar(); loadWaste();
+    await Promise.all([loadMembers(), loadItems(), loadTodos(), loadCosts(), loadChores(), loadLists(), loadDog(), loadOffers()]); renderAll(); loadCalendar(); loadWaste();
   }
 });
 
@@ -643,12 +656,21 @@ function renderShop(){
   const names = [...new Set([...Object.entries(freq).sort((a,b)=>b[1]-a[1]).map(x=>x[0]), ...DEFAULT_QUICK])]
     .filter(n => !openNames.has(n.toLowerCase())).slice(0,12);
   $("shop-quick").innerHTML = names.map(n => `<button type="button" data-q="${esc(n)}">+ ${esc(n)}</button>`).join("");
+  renderOfferStatus();
   $("shop-sub").textContent = open.length ? `${open.length} Artikel offen` : "Gemeinsame Liste – Änderungen erscheinen sofort beim anderen.";
 }
+function offerChips(list, max){
+  const t = todayISO();
+  return list.filter(o => !o.valid_until || o.valid_until >= t).slice(0, max).map(o => {
+    const txt = `🏷️ ${o.store}${o.price!=null ? " " + eur(o.price) : ""}${o.old_price ? ` statt ${eur(o.old_price)}` : ""}${o.valid_until ? " bis " + fmtDate(o.valid_until) : ""}`;
+    return o.url ? `<a class="chip" href="${esc(o.url)}" target="_blank" rel="noopener" data-stop title="${esc(o.product)}">${esc(txt)}</a>` : `<span class="chip due" title="${esc(o.product)}">${esc(txt)}</span>`;
+  }).join("");
+}
 function shopRow(i){
+  const offs = i.done ? "" : offerChips(S.offers.filter(o => o.shopping_item_id === i.id), 2);
   return `<div class="row ${i.done?"done":""}" data-id="${i.id}">
     <button class="check ${i.done?"on":""}" data-act="toggle-item" aria-label="Abhaken"></button>
-    <div class="main"><span class="title">${esc(i.name)}</span>${i.quantity?`<span class="qty">${esc(i.quantity)}</span>`:""}</div>
+    <div class="main"><span class="title">${esc(i.name)}</span>${i.quantity?`<span class="qty">${esc(i.quantity)}</span>`:""}${offs?`<div class="meta">${offs}</div>`:""}</div>
     <button class="del" data-act="del-item" aria-label="Löschen">×</button></div>`;
 }
 
@@ -1028,6 +1050,22 @@ function openChoreSheet(c){
   };
 }
 
+// ---------- KI-Angebotssuche ----------
+function renderOfferStatus(){
+  const r = S.offerReqs.find(x => x.scope === "shopping"); const el = $("offer-status"); if (!el) return;
+  const t = (d) => new Date(d).toLocaleString("de-DE",{ weekday:"short", hour:"2-digit", minute:"2-digit" });
+  if (r && r.status === "pending"){ el.textContent = `🔎 Suche angefragt (${t(r.requested_at)}) – Ergebnisse erscheinen in ca. 1 Stunde (zwischen 7 und 22 Uhr) direkt bei den Artikeln.`; $("offer-start").disabled = true; return; }
+  $("offer-start").disabled = false;
+  if (r && r.status === "done") el.textContent = `✓ Zuletzt gesucht: ${t(r.done_at || r.requested_at)}${r.message ? " · " + r.message : ""}. Treffer stehen bei den Artikeln.`;
+  else if (r && r.status === "error") el.textContent = `⚠️ Letzte Suche fehlgeschlagen${r.message ? ": " + r.message : ""}`;
+}
+$("offer-start").addEventListener("click", async () => {
+  if (!S.items.some(i => !i.done)) return toast("Die Einkaufsliste ist leer");
+  const { error } = await sb.from("offer_requests").insert({ household_id:S.household.id, scope:"shopping" });
+  if (error) return toast(germanError(error));
+  await loadOffers(); renderShop(); toast("🔎 KI-Suche angefragt");
+});
+
 // ---------- Listen ----------
 const itemsOf = (lid) => S.listItems.filter(i => i.list_id === lid);
 function listRow(l){
@@ -1052,6 +1090,8 @@ function itemRow(i, l){
   if (i.note) chips.push(`<span class="chip">${esc(i.note)}</span>`);
   if (i.price != null) chips.push(`<span class="chip">${eur(i.price)}</span>`);
   if (i.url) chips.push(`<a class="chip" href="${esc(/^https?:\/\//i.test(i.url)?i.url:"https://"+i.url)}" target="_blank" rel="noopener" data-stop>🔗 Link</a>`);
+  if (S.offerReqs.some(r => r.list_item_id === i.id && r.status === "pending")) chips.push(`<span class="chip">🔎 Angebotssuche läuft …</span>`);
+  const io = offerChips(S.offers.filter(o => o.list_item_id === i.id), 3); if (io) chips.push(io);
   const check = `<button class="check ${i.done?"on":""}" data-act="toggle-li" aria-label="Abhaken"></button>`;
   return `<div class="row tap ${i.done?"done":""}" data-id="${i.id}">${check}
     <div class="main" data-act="edit-li"><div class="title">${esc(i.title)}</div>${chips.length?`<div class="meta">${chips.join("")}</div>`:""}</div></div>`;
@@ -1129,13 +1169,19 @@ function openItemSheet(i){
     <label>Notiz (z. B. für wen, Größe, Farbe)</label><input id="ie-note" type="text" value="${esc(i.note||"")}">
     <label>Link</label><input id="ie-url" type="text" inputmode="url" placeholder="https://…" value="${esc(i.url||"")}">
     <label>Preis (€)</label><input id="ie-price" type="text" inputmode="decimal" placeholder="0,00" value="${i.price!=null?String(i.price).replace(".",","):""}">
-    <div class="stack" style="margin-top:14px"><button class="btn" id="ie-save">Speichern</button><button class="btn danger" id="ie-del">Eintrag löschen</button><button class="btn ghost" data-close style="width:100%">Abbrechen</button></div>`);
+    <div class="stack" style="margin-top:14px"><button class="btn" id="ie-save">Speichern</button><button class="btn secondary" id="ie-offers">🏷️ Günstigste Angebote suchen (KI)</button><button class="btn danger" id="ie-del">Eintrag löschen</button><button class="btn ghost" data-close style="width:100%">Abbrechen</button></div>`);
   bg.querySelector("#ie-save").onclick = async () => {
     const pr = bg.querySelector("#ie-price").value.trim(); const price = pr ? Number(pr.replace(/\./g,"").replace(",", ".")) : null;
     if (pr && !(price >= 0)) return toast("Preis bitte als Zahl eingeben");
     const { error } = await sb.from("list_items").update({ title:bg.querySelector("#ie-title").value.trim() || i.title, note:bg.querySelector("#ie-note").value.trim()||null, url:bg.querySelector("#ie-url").value.trim()||null, price }).eq("id", i.id);
     if (error) return toast(germanError(error));
     bg.remove(); await loadLists(); renderLists();
+  };
+  bg.querySelector("#ie-offers").onclick = async () => {
+    if (S.offerReqs.some(r => r.list_item_id === i.id && r.status === "pending")) return toast("Suche läuft bereits");
+    const { error } = await sb.from("offer_requests").insert({ household_id:S.household.id, scope:"item", list_item_id:i.id });
+    if (error) return toast(germanError(error));
+    bg.remove(); await loadOffers(); renderLists(); toast("🔎 Suche gestartet – Ergebnis in ca. 1 Stunde (7–22 Uhr)");
   };
   bg.querySelector("#ie-del").onclick = async () => {
     const { error } = await sb.from("list_items").delete().eq("id", i.id); if (error) return toast(germanError(error));
