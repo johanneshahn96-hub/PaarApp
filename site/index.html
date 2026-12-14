@@ -311,7 +311,7 @@
       <input id="dog-buy-input" type="text" placeholder="z. B. Lachsöl, Kauwurzel" enterkeyhint="done">
       <button class="btn" type="submit" aria-label="Hinzufügen">+</button>
     </form>
-    <p class="hint">Getrennt vom Supermarkt-Einkauf. 🏷️ neben einem Eintrag sucht den günstigsten Online-Preis.</p>
+    <p class="hint">Getrennt vom Supermarkt-Einkauf.</p>
     <div class="list" id="dog-buy" style="margin-top:8px"></div>
     <div id="dog-buy-actions" style="margin-top:8px"></div>
     <h2>Futter &amp; Vorrat</h2>
@@ -396,7 +396,7 @@
       <div class="sub" style="margin:0" id="m-email"></div>
       <button class="btn danger" id="m-logout">Abmelden</button>
     </div>
-    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 1.3 · Piets Einkaufsliste</p>
+    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 1.3.1 · Piets Einkaufsliste</p>
   </section>
 
   <nav>
@@ -1266,7 +1266,7 @@ function itemRow(i, l){
   if (S.offerReqs.some(r => r.list_item_id === i.id && r.status === "pending")) chips.push(`<span class="chip">🔎 Angebotssuche läuft …</span>`);
   const io = offerChips(S.offers.filter(o => o.list_item_id === i.id), 3); if (io) chips.push(io);
   const check = `<button class="check ${i.done?"on":""}" data-act="toggle-li" aria-label="Abhaken"></button>`;
-  const kiBtn = (l.kind==="normal" && !i.done) ? `<button class="icon-btn" data-act="offer-li" aria-label="Angebote suchen">🏷️</button>` : "";
+  const kiBtn = (l.kind==="normal" && !i.done && l.purpose !== "pet_shopping") ? `<button class="icon-btn" data-act="offer-li" aria-label="Angebote suchen">🏷️</button>` : "";
   return `<div class="row tap ${i.done?"done":""}" data-id="${i.id}">${check}
     <div class="main" data-act="edit-li"><div class="title">${esc(i.title)}</div>${chips.length?`<div class="meta">${chips.join("")}</div>`:""}</div>${kiBtn}</div>`;
 }
@@ -1281,7 +1281,7 @@ function renderListDetail(){
   $("ld-items").innerHTML = ordered.length ? ordered.map(i => itemRow(i, l)).join("") : `<div class="empty">Noch leer</div>`;
   const acts = [];
   if (l.kind==="template") acts.push(`<button class="btn" data-la="start">🧳 Reise mit dieser Vorlage starten</button>`);
-  if (l.kind==="normal" && open.length) acts.unshift(`<button class="btn secondary" data-la="offers">🏷️ KI-Angebotssuche für alle offenen Einträge</button><p class="hint" style="margin:0">Einzelne Einträge: 🏷️ neben dem Eintrag tippen. Ergebnis spätestens nach 1 Stunde (7–22 Uhr).</p>`);
+  if (l.kind==="normal" && l.purpose !== "pet_shopping" && open.length) acts.unshift(`<button class="btn secondary" data-la="offers">🏷️ KI-Angebotssuche für alle offenen Einträge</button><p class="hint" style="margin:0">Einzelne Einträge: 🏷️ neben dem Eintrag tippen. Ergebnis spätestens nach 1 Stunde (7–22 Uhr).</p>`);
   if (done.length) acts.push(`<button class="btn secondary" data-la="${l.kind==="normal"?"clear":"reset"}">${l.kind==="normal"?"Erledigte entfernen":"Alle Haken entfernen (neu packen)"}</button>`);
   acts.push(`<button class="btn ghost" data-la="rename" style="width:100%">Umbenennen</button>`);
   acts.push(`<button class="btn danger" data-la="delete">${l.kind==="trip"?"Reise löschen":l.kind==="template"?"Vorlage löschen":"Liste löschen"}</button>`);
