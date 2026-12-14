@@ -375,7 +375,7 @@
       <div class="sub" style="margin:0" id="m-email"></div>
       <button class="btn danger" id="m-logout">Abmelden</button>
     </div>
-    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 0.9 · KI-Angebote</p>
+    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 0.9.1 · KI-Angebote</p>
   </section>
 
   <nav>
@@ -506,7 +506,14 @@ async function loadOffers(){
     sb.from("offers").select("*").eq("household_id", S.household.id).order("price", { ascending:true, nullsFirst:false }),
     sb.from("offer_requests").select("*").eq("household_id", S.household.id).order("requested_at", { ascending:false }).limit(50)
   ]);
-  if (!o.error) S.offers = o.data; if (!r.error) S.offerReqs = r.data;
+  if (!r.error) S.offerReqs = r.data;
+  if (!o.error){
+    // Nur Treffer der jeweils neuesten abgeschlossenen Suche anzeigen
+    const done = S.offerReqs.filter(x => x.status === "done");
+    const lastShop = done.find(x => x.scope === "shopping")?.id;
+    const lastItem = {}; for (const x of done) if (x.scope === "item" && !lastItem[x.list_item_id]) lastItem[x.list_item_id] = x.id;
+    S.offers = o.data.filter(x => !x.request_id || (x.shopping_item_id ? x.request_id === lastShop : x.request_id === lastItem[x.list_item_id]));
+  }
 }
 async function loadLists(){
   const [l, i] = await Promise.all([
