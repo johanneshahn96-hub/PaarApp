@@ -306,8 +306,16 @@
   <section id="t-dog" class="wrap hidden">
     <button class="back" data-go="today">‹ Zurück</button>
     <h1>🐶 Piet</h1>
+    <h2>🛒 Einkaufsliste für Piet</h2>
+    <form id="dog-buy-form" class="addbar" autocomplete="off">
+      <input id="dog-buy-input" type="text" placeholder="z. B. Lachsöl, Kauwurzel" enterkeyhint="done">
+      <button class="btn" type="submit" aria-label="Hinzufügen">+</button>
+    </form>
+    <p class="hint">Getrennt vom Supermarkt-Einkauf. 🏷️ neben einem Eintrag sucht den günstigsten Online-Preis.</p>
+    <div class="list" id="dog-buy" style="margin-top:8px"></div>
+    <div id="dog-buy-actions" style="margin-top:8px"></div>
     <h2>Futter &amp; Vorrat</h2>
-    <p class="hint" style="margin:-2px 2px 8px">Geht etwas zur Neige? 🛒 tippen – es landet auf der Einkaufsliste.</p>
+    <p class="hint" style="margin:-2px 2px 8px">Geht etwas zur Neige? 🛒 tippen – es landet auf Piets Einkaufsliste.</p>
     <div class="list" id="dog-supplies"></div>
     <div style="margin-top:10px"><button class="btn secondary" id="dog-supply-add">+ Futter, Supplement, Snack …</button></div>
     <h2>Gesundheit</h2>
@@ -388,7 +396,7 @@
       <div class="sub" style="margin:0" id="m-email"></div>
       <button class="btn danger" id="m-logout">Abmelden</button>
     </div>
-    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 1.2 · Top-Märkte</p>
+    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 1.3 · Piets Einkaufsliste</p>
   </section>
 
   <nav>
@@ -471,7 +479,7 @@ function parseItem(raw){
   if (m2){ s = m2[1].trim(); qty = m2[2].trim(); }
   return { name: s.charAt(0).toUpperCase()+s.slice(1), qty };
 }
-const DEFAULT_QUICK = ["Milch","Brot","Eier","Butter","Käse","Bananen","Hundefutter","Toilettenpapier","Kaffee","Nudeln"];
+const DEFAULT_QUICK = ["Milch","Brot","Eier","Butter","Käse","Bananen","Toilettenpapier","Kaffee","Nudeln"];
 
 // ---------- Start ----------
 async function boot(){
@@ -957,12 +965,18 @@ function dueChip(d){
 }
 function renderDog(){
   if (!S.pet) return;
+  const pl = petList();
+  if (pl){
+    const its = itemsOf(pl.id); const open = its.filter(i => !i.done), done = its.filter(i => i.done);
+    $("dog-buy").innerHTML = its.length ? [...open, ...done].map(i => itemRow(i, pl)).join("") : `<div class="empty">Nichts zu kaufen 🐾</div>`;
+    $("dog-buy-actions").innerHTML = done.length ? `<button class="btn ghost" data-dogclear style="width:100%">Gekaufte entfernen (${done.length})</button>` : "";
+  }
   const order = SUPPLY_KINDS.map(x => x[0]);
   const sup = [...(S.supplies||[])].sort((a,b) => order.indexOf(a.kind) - order.indexOf(b.kind) || a.name.localeCompare(b.name));
   $("dog-supplies").innerHTML = sup.length ? sup.map(x => {
-    const onList = S.items.some(i => !i.done && i.name.toLowerCase() === supplyItemName(x).toLowerCase());
+    const onList = petOpen().some(i => i.title.toLowerCase() === x.name.toLowerCase());
     return `<div class="row tap" data-sid="${x.id}"><span class="ico-s">${(SUPPLY_KINDS.find(k => k[0]===x.kind)||["","📦"])[1]}</span>
-      <div class="main"><div class="title">${esc(x.name)}</div><div class="meta"><span class="chip">${esc(x.kind)}</span>${x.note?`<span class="chip">${esc(x.note)}</span>`:""}${onList?`<span class="chip due">✓ auf der Einkaufsliste</span>`:""}</div></div>
+      <div class="main"><div class="title">${esc(x.name)}</div><div class="meta"><span class="chip">${esc(x.kind)}</span>${x.note?`<span class="chip">${esc(x.note)}</span>`:""}${onList?`<span class="chip due">✓ auf Piets Einkaufsliste</span>`:""}</div></div>
       <button class="icon-btn" data-sbuy="${x.id}" aria-label="Auf die Einkaufsliste" ${onList?"disabled":""}>🛒</button></div>`;
   }).join("") : `<div class="empty">Noch nichts eingetragen</div>`;
   // Gesundheit: je Art der letzte Eintrag
@@ -971,7 +985,9 @@ function renderDog(){
     <div class="main"><div class="title">${esc(k)}</div><div class="meta"><span class="chip">zuletzt ${esc(fmtFull(h.done_on))}</span>${dueChip(h.next_due)}${h.note?`<span class="chip">${esc(h.note)}</span>`:""}</div></div></div>`).join("")
     : `<div class="empty">Noch keine Einträge</div>`;
   const dueH = latest.filter(([,,h]) => h.next_due && h.next_due <= addDaysISO(14));
-  $("tile-dog").textContent = dueH.length ? `⚠️ ${dueH.map(([k,,h]) => `${k} ${h.next_due < todayISO() ? "überfällig" : "bald fällig"}`).join(" · ")}` : "Futter · Gewicht · Gesundheit";
+  const nBuy = petOpen().length;
+  $("tile-dog").textContent = (nBuy ? `🛒 ${nBuy} zu kaufen${dueH.length ? " · " : ""}` : "") + (dueH.length ? `⚠️ ${dueH.map(([k,,h]) => `${k} ${h.next_due < todayISO() ? "überfällig" : "bald fällig"}`).join(" · ")}` : (nBuy ? "" : "Futter · Gewicht · Gesundheit"));
+  if (false) $("tile-dog").textContent = dueH.length ? `⚠️ ${dueH.map(([k,,h]) => `${k} ${h.next_due < todayISO() ? "überfällig" : "bald fällig"}`).join(" · ")}` : "Futter · Gewicht · Gesundheit";
   // Gewicht
   const W = S.weights;
   if (W.length){
@@ -1000,15 +1016,30 @@ function weightChart(W){
     <text x="${pl}" y="${h-6}" font-size="10" fill="#7A847F">${lbl(t0)}</text><text x="${w-pr}" y="${h-6}" font-size="10" text-anchor="end" fill="#7A847F">${lbl(t1)}</text></svg>`;
 }
 const SUPPLY_KINDS = [["Futter","🥫"],["Supplement","💊"],["Snack","🍪"],["Kauartikel","🦴"],["Pflege","🧴"],["Sonstiges","📦"]];
-const supplyItemName = (x) => `Piet: ${x.name}`;
+const supplyItemName = (x) => x.name;
+const petList = () => S.lists.find(l => l.purpose === "pet_shopping");
+const petOpen = () => { const l = petList(); return l ? itemsOf(l.id).filter(i => !i.done) : []; };
+$("dog-buy-form").addEventListener("submit", async (e) => {
+  e.preventDefault(); const l = petList(); if (!l) return toast("Liste nicht gefunden");
+  const parts = splitMulti($("dog-buy-input").value); $("dog-buy-input").value = ""; if (!parts.length) return;
+  const { error } = await sb.from("list_items").insert(parts.map(t => ({ list_id:l.id, household_id:S.household.id, title:t.charAt(0).toUpperCase()+t.slice(1) })));
+  if (error) return toast(germanError(error));
+  await loadLists(); renderLists();
+});
+$("dog-buy-actions").addEventListener("click", async (e) => {
+  if (!e.target.closest("[data-dogclear]")) return; const l = petList(); if (!l) return;
+  const { error } = await sb.from("list_items").delete().eq("list_id", l.id).eq("done", true); if (error) return toast(germanError(error));
+  await loadLists(); renderLists();
+});
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-sbuy]");
   if (b){
     const x = (S.supplies||[]).find(y => y.id === b.dataset.sbuy); if (!x) return;
-    if (S.items.some(i => !i.done && i.name.toLowerCase() === supplyItemName(x).toLowerCase())) return toast("Steht schon auf der Einkaufsliste");
-    const { error } = await sb.from("shopping_items").insert({ household_id:S.household.id, name:supplyItemName(x), quantity:x.note || null, category:"Hund" });
+    const l = petList(); if (!l) return toast("Liste nicht gefunden");
+    if (petOpen().some(i => i.title.toLowerCase() === x.name.toLowerCase())) return toast("Steht schon auf Piets Einkaufsliste");
+    const { error } = await sb.from("list_items").insert({ list_id:l.id, household_id:S.household.id, title:x.name, note:[x.kind, x.note].filter(Boolean).join(" · ") || null });
     if (error) return toast(germanError(error));
-    await loadItems(); renderShop(); renderToday(); renderDog(); toast(`🛒 ${x.name} steht auf der Einkaufsliste`); return;
+    await loadLists(); renderLists(); renderToday(); toast(`🛒 ${x.name} steht auf Piets Einkaufsliste`); return;
   }
   const r = e.target.closest("[data-sid]"); if (r) openSupplySheet((S.supplies||[]).find(y => y.id === r.dataset.sid));
 });
@@ -1221,6 +1252,7 @@ function renderLists(){
   $("lists-trips").innerHTML = by("trip").map(listRow).join("") || `<div class="empty">Keine Reise geplant</div>`;
   $("lists-templates").innerHTML = by("template").map(listRow).join("") || `<div class="empty">Keine Vorlagen</div>`;
   if (S.openList){ if (S.lists.some(l => l.id===S.openList)) renderListDetail(); else closeList(); }
+  if (S.pet) renderDog();
 }
 function openList(id){ S.openList = id; $("lists-overview").classList.add("hidden"); $("list-detail").classList.remove("hidden"); renderListDetail(); window.scrollTo(0,0); }
 function closeList(){ S.openList = null; $("list-detail").classList.add("hidden"); $("lists-overview").classList.remove("hidden"); }
