@@ -408,7 +408,7 @@
       <div class="sub" style="margin:0" id="m-email"></div>
       <button class="btn danger" id="m-logout">Abmelden</button>
     </div>
-    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 1.4.1 · Dunklerer Hintergrund</p>
+    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 1.4.2 · Angebotssuche 1× täglich</p>
   </section>
 
   <nav>
@@ -889,7 +889,7 @@ document.addEventListener("click", async (e) => {
     if (S.offerReqs.some(r => r.list_item_id === id && r.status === "pending")) return toast("Suche läuft bereits");
     const { error } = await sb.from("offer_requests").insert({ household_id:S.household.id, scope:"item", list_item_id:id });
     if (error) return toast(germanError(error));
-    await loadOffers(); renderLists(); toast("🔎 Suche gestartet – Ergebnis spätestens in 1 Stunde");
+    await loadOffers(); renderLists(); toast("🔎 Suche vorgemerkt – Ergebnis morgens gegen 7 Uhr");
   } else if (act==="edit-li"){
     const i = S.listItems.find(x => x.id===id); if (i) openItemSheet(i);
   } else if (act==="done-chore"){
@@ -1262,7 +1262,7 @@ function renderOfferStatus(){
   renderOfferTop();
   const r = S.offerReqs.find(x => x.scope === "shopping"); const el = $("offer-status"); if (!el) return;
   const t = (d) => new Date(d).toLocaleString("de-DE",{ weekday:"short", hour:"2-digit", minute:"2-digit" });
-  if (r && r.status === "pending"){ el.textContent = `🔎 Suche angefragt (${t(r.requested_at)}) – Ergebnisse erscheinen in ca. 1 Stunde (zwischen 7 und 22 Uhr) direkt bei den Artikeln.`; $("offer-start").disabled = true; return; }
+  if (r && r.status === "pending"){ el.textContent = `🔎 Suche angefragt (${t(r.requested_at)}) – Ergebnisse erscheinen beim nächsten Suchlauf (täglich gegen 7 Uhr) direkt bei den Artikeln.`; $("offer-start").disabled = true; return; }
   $("offer-start").disabled = false;
   if (r && r.status === "done") el.textContent = `✓ Zuletzt gesucht: ${t(r.done_at || r.requested_at)}${r.message ? " · " + r.message : ""}. Treffer stehen bei den Artikeln.`;
   else if (r && r.status === "error") el.textContent = `⚠️ Letzte Suche fehlgeschlagen${r.message ? ": " + r.message : ""}`;
@@ -1317,7 +1317,7 @@ function renderListDetail(){
   $("ld-items").innerHTML = ordered.length ? ordered.map(i => itemRow(i, l)).join("") : `<div class="empty">Noch leer</div>`;
   const acts = [];
   if (l.kind==="template") acts.push(`<button class="btn" data-la="start">🧳 Reise mit dieser Vorlage starten</button>`);
-  if (l.kind==="normal" && l.purpose !== "pet_shopping" && open.length) acts.unshift(`<button class="btn secondary" data-la="offers">🏷️ KI-Angebotssuche für alle offenen Einträge</button><p class="hint" style="margin:0">Einzelne Einträge: 🏷️ neben dem Eintrag tippen. Ergebnis spätestens nach 1 Stunde (7–22 Uhr).</p>`);
+  if (l.kind==="normal" && l.purpose !== "pet_shopping" && open.length) acts.unshift(`<button class="btn secondary" data-la="offers">🏷️ KI-Angebotssuche für alle offenen Einträge</button><p class="hint" style="margin:0">Einzelne Einträge: 🏷️ neben dem Eintrag tippen. Gesucht wird einmal täglich gegen 7 Uhr.</p>`);
   if (done.length) acts.push(`<button class="btn secondary" data-la="${l.kind==="normal"?"clear":"reset"}">${l.kind==="normal"?"Erledigte entfernen":"Alle Haken entfernen (neu packen)"}</button>`);
   acts.push(`<button class="btn ghost" data-la="rename" style="width:100%">Umbenennen</button>`);
   acts.push(`<button class="btn danger" data-la="delete">${l.kind==="trip"?"Reise löschen":l.kind==="template"?"Vorlage löschen":"Liste löschen"}</button>`);
@@ -1398,7 +1398,7 @@ function openItemSheet(i){
     if (S.offerReqs.some(r => r.list_item_id === i.id && r.status === "pending")) return toast("Suche läuft bereits");
     const { error } = await sb.from("offer_requests").insert({ household_id:S.household.id, scope:"item", list_item_id:i.id });
     if (error) return toast(germanError(error));
-    bg.remove(); await loadOffers(); renderLists(); toast("🔎 Suche gestartet – Ergebnis in ca. 1 Stunde (7–22 Uhr)");
+    bg.remove(); await loadOffers(); renderLists(); toast("🔎 Suche vorgemerkt – Ergebnis morgens gegen 7 Uhr");
   };
   bg.querySelector("#ie-del").onclick = async () => {
     const { error } = await sb.from("list_items").delete().eq("id", i.id); if (error) return toast(germanError(error));
