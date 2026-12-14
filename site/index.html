@@ -231,6 +231,7 @@
       <h2 style="margin:0 2px">Angebote</h2>
       <button class="btn secondary" id="offer-start">🏷️ KI-Angebotssuche starten</button>
       <div class="hint" id="offer-status" style="margin:0">Sucht Angebote für eure offenen Artikel bei Edeka, Lidl, Netto, Aldi Süd, Kaufland, Rewe, dm und Rossmann (Raum 75378).</div>
+      <div id="offer-top" class="hidden"></div>
     </div>
     <details id="shop-done-wrap" class="hidden" style="margin-top:20px">
       <summary><h2 style="display:inline-block;margin:0 4px 8px">Im Wagen (<span id="shop-done-n">0</span>) ›</h2></summary>
@@ -387,7 +388,7 @@
       <div class="sub" style="margin:0" id="m-email"></div>
       <button class="btn danger" id="m-logout">Abmelden</button>
     </div>
-    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 1.1 · Wochentage & Vorrat</p>
+    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 1.2 · Top-Märkte</p>
   </section>
 
   <nav>
@@ -1089,7 +1090,7 @@ function nextWeekdayFrom(iso, days){ // nächster passender Tag ab (einschließl
 }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-wd]"); if (b){ e.preventDefault(); b.classList.toggle("on"); } });
 function whoOptions(sel){
-  return `<option value="anyone">Egal wer</option><option value="rotate">Abwechselnd</option>` +
+  return `<option value="anyone">Egal wer</option><option value="together">Zusammen</option><option value="rotate">Abwechselnd</option>` +
     S.members.map(m => `<option value="fixed:${m.user_id}">Immer ${esc(m.display_name)}</option>`).join("");
 }
 function whoValue(c){ return c.mode==="fixed" ? `fixed:${c.assigned_to}` : c.mode; }
@@ -1102,6 +1103,7 @@ function choreRow(c){
   chips.push(`<span class="chip">${esc(rhythmLabel(c))}</span>`);
   if (c.mode==="fixed") chips.push(`<span class="chip">${esc(c.assigned_to===S.user.id?"Ich":nameOf(c.assigned_to))}</span>`);
   else if (c.mode==="rotate") chips.push(`<span class="chip">🔄 ${c.assigned_to ? esc(c.assigned_to===S.user.id?"Ich bin dran":nameOf(c.assigned_to)+" ist dran") : "abwechselnd"}</span>`);
+  else if (c.mode==="together") chips.push(`<span class="chip">👫 Zusammen</span>`);
   else chips.push(`<span class="chip">Egal wer</span>`);
   if (c.last_done_at) chips.push(`<span class="chip">zuletzt ${esc(nameOf(c.last_done_by)||"")} ${new Date(c.last_done_at).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})}</span>`);
   return `<div class="row tap" data-id="${c.id}" data-kind="chore">
@@ -1115,7 +1117,7 @@ function renderChores(){
   if (!$("chore-int").options.length){ $("chore-int").innerHTML = intOptions("7"); $("chore-wd").innerHTML = wdButtons([]); }
   badge("b-chores", S.chores.filter(c => c.next_due <= todayISO()).length);
 }
-function parseWho(v){ return v.startsWith("fixed:") ? { mode:"fixed", assigned_to:v.slice(6) } : v==="rotate" ? { mode:"rotate", assigned_to:S.user.id } : { mode:"anyone", assigned_to:null }; }
+function parseWho(v){ return v.startsWith("fixed:") ? { mode:"fixed", assigned_to:v.slice(6) } : v==="rotate" ? { mode:"rotate", assigned_to:S.user.id } : v==="together" ? { mode:"together", assigned_to:null } : { mode:"anyone", assigned_to:null }; }
 $("chore-int").addEventListener("change", () => $("chore-wd-wrap").classList.toggle("hidden", $("chore-int").value !== "wd"));
 $("chore-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -1169,7 +1171,28 @@ function openChoreSheet(c){
 }
 
 // ---------- KI-Angebotssuche ----------
+// Top 3 Märkte: wo kommt mit den aktuellen Treffern die meiste Ersparnis zusammen?
+function renderOfferTop(){
+  const t = todayISO(); const openIds = new Set(S.items.filter(i => !i.done).map(i => i.id));
+  const by = {};
+  for (const o of S.offers){
+    if (!o.shopping_item_id || !openIds.has(o.shopping_item_id) || (o.valid_until && o.valid_until < t)) continue;
+    const m = (by[o.store] ||= { store:o.store, items:{}, saving:0 });
+    const save = (o.old_price != null && o.price != null) ? Math.max(0, Number(o.old_price) - Number(o.price)) : 0;
+    const prev = m.items[o.shopping_item_id];
+    if (prev === undefined || save > prev){ m.saving += save - (prev || 0); m.items[o.shopping_item_id] = save; }
+  }
+  const top = Object.values(by).map(m => ({ ...m, n:Object.keys(m.items).length }))
+    .sort((a,b) => b.saving - a.saving || b.n - a.n).slice(0,3);
+  const el = $("offer-top"); el.classList.toggle("hidden", !top.length);
+  const medal = ["🥇","🥈","🥉"];
+  el.innerHTML = top.length ? `<h2 style="margin:8px 2px 6px">Top 3 Märkte für eure Liste</h2><div class="list">${top.map((m,i) => {
+    const names = S.items.filter(x => m.items[x.id] !== undefined).map(x => x.name).join(", ");
+    return `<div class="row"><span class="ico-s">${medal[i]}</span><div class="main"><div class="title">${esc(m.store)}</div><div class="meta"><span class="chip ${m.saving>0?"due":""}">${m.saving>0 ? "spart " + eur(m.saving) : "Ersparnis unbekannt"}</span><span class="chip">${m.n} ${m.n===1?"Artikel":"Artikel"} im Angebot</span></div><div class="hint" style="margin:4px 0 0">${esc(names)}</div></div></div>`;
+  }).join("")}</div><p class="hint" style="margin:6px 2px 0">Ersparnis = Summe aus „statt“-Preis minus Angebotspreis je Artikel.</p>` : "";
+}
 function renderOfferStatus(){
+  renderOfferTop();
   const r = S.offerReqs.find(x => x.scope === "shopping"); const el = $("offer-status"); if (!el) return;
   const t = (d) => new Date(d).toLocaleString("de-DE",{ weekday:"short", hour:"2-digit", minute:"2-digit" });
   if (r && r.status === "pending"){ el.textContent = `🔎 Suche angefragt (${t(r.requested_at)}) – Ergebnisse erscheinen in ca. 1 Stunde (zwischen 7 und 22 Uhr) direkt bei den Artikeln.`; $("offer-start").disabled = true; return; }

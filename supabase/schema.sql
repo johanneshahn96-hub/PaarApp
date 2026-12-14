@@ -371,3 +371,7 @@ alter table public.expenses add column if not exists split text not null default
 -- pet_supplies(kind Futter/Supplement/Snack/Kauartikel/Pflege/Sonstiges, name, note).
 -- settlements.is_test (2 Test-Ausgleiche vom 13.12.2026 markiert).
 -- Vollständige Definition: Supabase-Migration "wochentage_vorrat_testausgleich".
+
+-- ===== Haushalt: „Zusammen“ (14.12.2026) =====
+alter table public.chores drop constraint if exists chores_mode_check;
+alter table public.chores add constraint chores_mode_check check (mode in ('fixed','rotate','anyone','together'));
