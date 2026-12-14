@@ -375,3 +375,8 @@ alter table public.expenses add column if not exists split text not null default
 -- ===== Haushalt: „Zusammen“ (14.12.2026) =====
 alter table public.chores drop constraint if exists chores_mode_check;
 alter table public.chores add constraint chores_mode_check check (mode in ('fixed','rotate','anyone','together'));
+
+-- ===== Piets Einkaufsliste (14.12.2026) =====
+-- lists.purpose (eindeutig je Haushalt); Liste „Piet – Einkauf“ mit purpose = 'pet_shopping'.
+alter table public.lists add column if not exists purpose text;
+create unique index if not exists lists_purpose_uniq on public.lists(household_id, purpose) where purpose is not null;
