@@ -351,3 +351,10 @@ alter table public.expenses add column if not exists split text not null default
 -- lists(kind: normal/template/trip, is_private) + list_items(note, url, price, done)
 -- Private Listen sieht nur, wer sie angelegt hat. create_trip_from_template(p_template, p_title) kopiert eine Vorlage.
 -- Vollständige Definition: Supabase-Migration "listen_modul" (Tabellen, RLS, Funktion, Startlisten + Vorlagen Urlaub/Wochenendtrip/Camping).
+
+-- ===== Piet + Abfall in der Datenbank (14.12.2026) =====
+-- pets(name, food_name), pet_weights(measured_on, kg; unique je Tag), pet_health(kind, done_on, next_due, note) – RLS für Mitglieder.
+-- waste_events(household_id, uid, event_date, title, description) – Upload der AWG-ICS in der App (upsert über uid).
+-- get_waste_feed(p_household) + Edge Function "abfall": öffentlicher ICS-Feed mit Erinnerung am Vorabend
+--   und automatischem Hinweis 30 Tage vor dem letzten Termin.
+-- Vollständige Definition: Supabase-Migrationen "hund_und_abfall" und "abfall_feed_funktion".
