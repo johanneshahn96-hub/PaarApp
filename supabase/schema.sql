@@ -365,3 +365,9 @@ alter table public.expenses add column if not exists split text not null default
 -- View offer_work (nur für Server/KI-Aufgabe): offene Anfragen inkl. Artikel als JSON.
 -- Eine geplante Claude-Aufgabe bearbeitet stündlich (7–22 Uhr) offene Anfragen per Websuche.
 -- Vollständige Definition: Supabase-Migration "ki_angebotssuche".
+
+-- ===== Wochentage, Piet-Vorrat, Test-Ausgleiche (14.12.2026) =====
+-- chores.weekdays int[] (ISO 1=Mo..7=So); next_weekday_after(); complete_chore berücksichtigt Wochentage.
+-- pet_supplies(kind Futter/Supplement/Snack/Kauartikel/Pflege/Sonstiges, name, note).
+-- settlements.is_test (2 Test-Ausgleiche vom 13.12.2026 markiert).
+-- Vollständige Definition: Supabase-Migration "wochentage_vorrat_testausgleich".
