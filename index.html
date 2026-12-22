@@ -59,6 +59,18 @@
   .row.done .title{color:var(--muted);text-decoration:line-through}
   .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
   .chip{font-size:12px;padding:2px 8px;border-radius:999px;background:#F1ECE4;color:var(--muted)}
+  .oline{display:block;border:0;background:none;padding:3px 0 5px;font:inherit;font-size:13px;color:var(--muted);text-align:left}
+  .oline i{display:inline-block;font-style:normal;margin-left:6px;transition:transform .15s}
+  .oline[aria-expanded="true"] i{transform:rotate(90deg)}
+  .olist{display:none}
+  .oline[aria-expanded="true"] + .olist{display:block}
+  .olist > *{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid #EFE8DC;font-size:13px;color:var(--ink);text-decoration:none}
+  .om{flex:0 0 62px;font-weight:600}
+  .op{flex:1;min-width:0;color:var(--muted)}
+  .pt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .op small{display:block;font-size:11px}
+  .oe{flex:none;text-align:right;font-weight:600}
+  .oe s{display:block;font-weight:400;font-size:11px;color:var(--muted)}
   .chip.due{background:var(--brand-soft);color:var(--brand)}
   .chip.over{background:var(--accent-soft);color:var(--warn)}
   .qty{color:var(--muted);font-size:14px;margin-left:6px}
@@ -408,7 +420,7 @@
       <div class="sub" style="margin:0" id="m-email"></div>
       <button class="btn danger" id="m-logout">Abmelden</button>
     </div>
-    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 1.7 · Angebotssuche morgens + auf Knopfdruck</p>
+    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 1.8 · Angebotssuche morgens + auf Knopfdruck</p>
   </section>
 
   <nav>
@@ -766,18 +778,25 @@ function renderShop(){
   renderOfferStatus();
   $("shop-sub").textContent = open.length ? `${open.length} Artikel offen` : "Gemeinsame Liste – Änderungen erscheinen sofort beim anderen.";
 }
-function offerChips(list, max){
-  const t = todayISO();
-  return list.filter(o => !o.valid_until || o.valid_until >= t).slice(0, max).map(o => {
-    const txt = `🏷️ ${o.store}${o.price!=null ? " " + eur(o.price) : ""}${o.old_price ? ` statt ${eur(o.old_price)}` : ""}${o.valid_until ? " bis " + fmtDate(o.valid_until) : ""}`;
-    return o.url ? `<a class="chip" href="${esc(o.url)}" target="_blank" rel="noopener" data-stop title="${esc(o.product)}">${esc(txt)}</a>` : `<span class="chip due" title="${esc(o.product)}">${esc(txt)}</span>`;
-  }).join("");
+// Angebote dezent: eine graue Zeile mit dem besten Preis, Antippen klappt die übrigen Märkte auf
+const openOffers = new Set();
+function offerLine(list, id){
+  const t = todayISO(); const os = list.filter(o => o.price != null && (!o.valid_until || o.valid_until >= t)).sort((a,b) => a.price - b.price);
+  if (!os.length) return "";
+  const n = new Set(os.map(o => o.store)).size, on = openOffers.has(id);
+  const rows = os.map(o => { const inner = `<span class="om">${esc(o.store)}</span><span class="op"><span class="pt">${esc(o.product)}</span><small>${[o.valid_until ? "bis " + fmtDate(o.valid_until) : "", o.note || ""].filter(Boolean).map(esc).join(" · ")}</small></span><span class="oe">${eur(o.price)}${o.old_price ? `<s>${eur(o.old_price)}</s>` : ""}</span>`;
+    return o.url ? `<a href="${esc(o.url)}" target="_blank" rel="noopener">${inner}</a>` : `<div>${inner}</div>`; }).join("");
+  return `<div class="offers" data-stop><button type="button" class="oline" data-offers="${esc(id)}" aria-expanded="${on}">ab ${eur(os[0].price)} bei ${esc(os[0].store)}${n > 1 ? ` · ${n} Märkte` : ""}<i>›</i></button><div class="olist">${rows}</div></div>`;
 }
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-offers]"); if (!b) return;
+  const id = b.dataset.offers, on = !openOffers.has(id); on ? openOffers.add(id) : openOffers.delete(id); b.setAttribute("aria-expanded", on);
+});
 function shopRow(i){
-  const offs = i.done ? "" : offerChips(S.offers.filter(o => o.shopping_item_id === i.id), 8);
+  const offs = i.done ? "" : offerLine(S.offers.filter(o => o.shopping_item_id === i.id), i.id);
   return `<div class="row ${i.done?"done":""}" data-id="${i.id}">
     <button class="check ${i.done?"on":""}" data-act="toggle-item" aria-label="Abhaken"></button>
-    <div class="main"><span class="title">${esc(i.name)}</span>${i.quantity?`<span class="qty">${esc(i.quantity)}</span>`:""}${offs?`<div class="meta">${offs}</div>`:""}</div>
+    <div class="main"><span class="title">${esc(i.name)}</span>${i.quantity?`<span class="qty">${esc(i.quantity)}</span>`:""}${offs}</div>
     <button class="del" data-act="del-item" aria-label="Löschen">×</button></div>`;
 }
 
@@ -1317,11 +1336,11 @@ function itemRow(i, l){
   if (i.price != null) chips.push(`<span class="chip">${eur(i.price)}</span>`);
   if (i.url) chips.push(`<a class="chip" href="${esc(/^https?:\/\//i.test(i.url)?i.url:"https://"+i.url)}" target="_blank" rel="noopener" data-stop>🔗 Link</a>`);
   if (S.offerReqs.some(r => r.list_item_id === i.id && r.status === "pending")) chips.push(`<span class="chip">🔎 Suche morgens gegen 7 Uhr</span>`);
-  const io = offerChips(S.offers.filter(o => o.list_item_id === i.id), 3); if (io) chips.push(io);
+  const io = i.done ? "" : offerLine(S.offers.filter(o => o.list_item_id === i.id), i.id);
   const check = `<button class="check ${i.done?"on":""}" data-act="toggle-li" aria-label="Abhaken"></button>`;
   const kiBtn = (l.kind==="normal" && !i.done && l.purpose !== "pet_shopping") ? `<button class="icon-btn" data-act="offer-li" aria-label="Angebote suchen">🏷️</button>` : "";
   return `<div class="row tap ${i.done?"done":""}" data-id="${i.id}">${check}
-    <div class="main" data-act="edit-li"><div class="title">${esc(i.title)}</div>${chips.length?`<div class="meta">${chips.join("")}</div>`:""}</div>${kiBtn}</div>`;
+    <div class="main" data-act="edit-li"><div class="title">${esc(i.title)}</div>${chips.length?`<div class="meta">${chips.join("")}</div>`:""}${io}</div>${kiBtn}</div>`;
 }
 function renderListDetail(){
   const l = S.lists.find(x => x.id===S.openList); if (!l) return;
