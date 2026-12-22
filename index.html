@@ -241,8 +241,8 @@
     <div id="shop-groups"></div>
     <div class="card stack" style="margin-top:18px">
       <h2 style="margin:0 2px">Angebote</h2>
-      <button class="btn secondary" id="offer-start">🏷️ KI-Angebotssuche starten</button>
-      <div class="hint" id="offer-status" style="margin:0">Sucht Angebote für eure offenen Artikel bei Edeka, Lidl, Netto, Aldi Süd, Kaufland, Rewe, dm und Rossmann (Raum 75378). Läuft morgens automatisch, per Knopf sofort.</div>
+      <button class="btn secondary" id="offer-start">🏷️ Angebote jetzt suchen</button>
+      <div class="hint" id="offer-status" style="margin:0">Knopf: sofort in den Prospekten von Kaufland und Aldi Süd. Morgens gegen 7 Uhr sucht die KI automatisch bei allen 8 Märkten.</div>
       <div id="offer-top" class="hidden"></div>
     </div>
     <details id="shop-done-wrap" class="hidden" style="margin-top:20px">
@@ -408,7 +408,7 @@
       <div class="sub" style="margin:0" id="m-email"></div>
       <button class="btn danger" id="m-logout">Abmelden</button>
     </div>
-    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 1.5 · Angebotssuche morgens + auf Knopfdruck</p>
+    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 1.6 · Angebotssuche morgens + auf Knopfdruck</p>
   </section>
 
   <nav>
@@ -886,13 +886,10 @@ document.addEventListener("click", async (e) => {
     const { error } = await sb.from("list_items").update({ done:i.done, done_at:i.done?new Date().toISOString():null }).eq("id", id);
     if (error) toast(germanError(error));
   } else if (act==="offer-li"){
-    const p = S.offerReqs.find(r => r.list_item_id === id && r.status === "pending");
-    if (p && offerRunning(p)) return toast("Suche läuft bereits");
-    if (!p){
-      const { error } = await sb.from("offer_requests").insert({ household_id:S.household.id, scope:"item", list_item_id:id });
-      if (error) return toast(germanError(error));
-    }
-    await startOfferSearch();
+    if (S.offerReqs.some(r => r.list_item_id === id && r.status === "pending")) return toast("Ist schon für morgens vorgemerkt");
+    const { error } = await sb.from("offer_requests").insert({ household_id:S.household.id, scope:"item", list_item_id:id });
+    if (error) return toast(germanError(error));
+    await loadOffers(); renderLists(); toast("🔎 Suche vorgemerkt – Ergebnis morgens gegen 7 Uhr");
   } else if (act==="edit-li"){
     const i = S.listItems.find(x => x.id===id); if (i) openItemSheet(i);
   } else if (act==="done-chore"){
@@ -1241,20 +1238,6 @@ function openChoreSheet(c){
 }
 
 // ---------- KI-Angebotssuche ----------
-// Läuft gerade? (gestartet oder von der KI übernommen; nach 30/45 Min. gilt der Lauf als abgebrochen)
-const offerRunning = (r) => r.status === "pending" && ((r.fired_at && Date.now() - new Date(r.fired_at) < 30*60000) || (r.claimed_at && Date.now() - new Date(r.claimed_at) < 45*60000));
-async function startOfferSearch(){
-  let res = {};
-  try {
-    const { data:{ session } } = await sb.auth.getSession();
-    const r = await fetch(`${SUPABASE_URL}/functions/v1/angebote-start`, { method:"POST", headers:{ Authorization:`Bearer ${session.access_token}`, apikey:SUPABASE_KEY } });
-    res = await r.json();
-  } catch { /* offline: Anfrage bleibt vorgemerkt */ }
-  await loadOffers(); renderShop(); renderLists(); if (S.openList) renderListDetail();
-  toast(res.started ? "🔎 Suche läuft – Ergebnis in ca. 10–20 Min."
-    : res.reason === "limit" ? "Claude-Limit erreicht – Suche läuft spätestens morgens gegen 7 Uhr"
-    : "Sofortstart nicht möglich – Suche läuft morgens gegen 7 Uhr");
-}
 // Top 3 Märkte: wo kommt mit den aktuellen Treffern die meiste Ersparnis zusammen?
 function renderOfferTop(){
   const t = todayISO(); const openIds = new Set(S.items.filter(i => !i.done).map(i => i.id));
@@ -1277,23 +1260,29 @@ function renderOfferTop(){
 }
 function renderOfferStatus(){
   renderOfferTop();
-  const r = S.offerReqs.find(x => x.scope === "shopping"); const el = $("offer-status"); if (!el) return;
+  const el = $("offer-status"); if (!el) return;
+  const shop = S.offerReqs.filter(x => x.scope === "shopping"); const r = shop.find(x => x.status !== "pending");
+  const ki = shop.find(x => x.status === "pending" && x.claimed_at && Date.now() - new Date(x.claimed_at) < 45*60000);
   const t = (d) => new Date(d).toLocaleString("de-DE",{ weekday:"short", hour:"2-digit", minute:"2-digit" });
-  if (r && offerRunning(r)){ el.textContent = `🔎 Suche läuft (gestartet ${t(r.fired_at || r.claimed_at)}) – Ergebnisse erscheinen nach ca. 10–20 Min. direkt bei den Artikeln.`; $("offer-start").disabled = true; return; }
-  if (r && r.status === "pending"){ el.textContent = "Suche ist für morgens gegen 7 Uhr vorgemerkt. Tippen startet sie sofort."; $("offer-start").disabled = false; return; }
-  $("offer-start").disabled = false;
-  if (r && r.status === "done") el.textContent = `✓ Zuletzt gesucht: ${t(r.done_at || r.requested_at)}${r.message ? " · " + r.message : ""}. Treffer stehen bei den Artikeln.`;
+  if (!offerBusy) $("offer-start").disabled = false;
+  if (offerBusy) el.textContent = "🔎 Prospekte werden durchsucht …";
+  else if (ki) el.textContent = "🔎 Die KI sucht gerade bei allen Märkten – Ergebnisse erscheinen automatisch.";
+  else if (r && r.status === "done") el.textContent = `✓ Zuletzt gesucht: ${t(r.done_at || r.requested_at)}${r.message ? " · " + r.message : ""}. Treffer stehen bei den Artikeln.`;
   else if (r && r.status === "error") el.textContent = `⚠️ Letzte Suche fehlgeschlagen${r.message ? ": " + r.message : ""}`;
 }
+let offerBusy = false;
 $("offer-start").addEventListener("click", async () => {
+  if (offerBusy) return;
   if (!S.items.some(i => !i.done)) return toast("Die Einkaufsliste ist leer");
-  const b = $("offer-start"); if (b.disabled) return; b.disabled = true;
-  await loadOffers();
-  if (!S.offerReqs.some(r => r.scope === "shopping" && r.status === "pending")){
-    const { error } = await sb.from("offer_requests").insert({ household_id:S.household.id, scope:"shopping" });
-    if (error){ b.disabled = false; return toast(germanError(error)); }
-  }
-  await startOfferSearch();
+  offerBusy = true; $("offer-start").disabled = true; renderOfferStatus();
+  let res = {};
+  try {
+    const { data:{ session } } = await sb.auth.getSession();
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/angebote-start`, { method:"POST", headers:{ Authorization:`Bearer ${session.access_token}`, apikey:SUPABASE_KEY } });
+    res = await r.json();
+  } catch { res = { message:"Keine Verbindung – bitte nochmal tippen" }; }
+  offerBusy = false; await loadOffers(); renderShop(); renderOfferStatus();
+  toast((res.ok ? "✓ " : "⚠️ ") + (res.message || res.error || "Suche fehlgeschlagen"));
 });
 
 // ---------- Listen ----------
@@ -1321,8 +1310,7 @@ function itemRow(i, l){
   if (i.note) chips.push(`<span class="chip">${esc(i.note)}</span>`);
   if (i.price != null) chips.push(`<span class="chip">${eur(i.price)}</span>`);
   if (i.url) chips.push(`<a class="chip" href="${esc(/^https?:\/\//i.test(i.url)?i.url:"https://"+i.url)}" target="_blank" rel="noopener" data-stop>🔗 Link</a>`);
-  const req = S.offerReqs.find(r => r.list_item_id === i.id && r.status === "pending");
-  if (req) chips.push(`<span class="chip">${offerRunning(req) ? "🔎 Angebotssuche läuft …" : "🔎 Suche vorgemerkt"}</span>`);
+  if (S.offerReqs.some(r => r.list_item_id === i.id && r.status === "pending")) chips.push(`<span class="chip">🔎 Suche morgens gegen 7 Uhr</span>`);
   const io = offerChips(S.offers.filter(o => o.list_item_id === i.id), 3); if (io) chips.push(io);
   const check = `<button class="check ${i.done?"on":""}" data-act="toggle-li" aria-label="Abhaken"></button>`;
   const kiBtn = (l.kind==="normal" && !i.done && l.purpose !== "pet_shopping") ? `<button class="icon-btn" data-act="offer-li" aria-label="Angebote suchen">🏷️</button>` : "";
@@ -1340,7 +1328,7 @@ function renderListDetail(){
   $("ld-items").innerHTML = ordered.length ? ordered.map(i => itemRow(i, l)).join("") : `<div class="empty">Noch leer</div>`;
   const acts = [];
   if (l.kind==="template") acts.push(`<button class="btn" data-la="start">🧳 Reise mit dieser Vorlage starten</button>`);
-  if (l.kind==="normal" && l.purpose !== "pet_shopping" && open.length) acts.unshift(`<button class="btn secondary" data-la="offers">🏷️ KI-Angebotssuche für alle offenen Einträge</button><p class="hint" style="margin:0">Einzelne Einträge: 🏷️ neben dem Eintrag tippen. Die Suche startet sofort und dauert ca. 10–20 Min.</p>`);
+  if (l.kind==="normal" && l.purpose !== "pet_shopping" && open.length) acts.unshift(`<button class="btn secondary" data-la="offers">🏷️ KI-Angebotssuche für alle offenen Einträge</button><p class="hint" style="margin:0">Einzelne Einträge: 🏷️ neben dem Eintrag tippen. Gesucht wird einmal täglich gegen 7 Uhr.</p>`);
   if (done.length) acts.push(`<button class="btn secondary" data-la="${l.kind==="normal"?"clear":"reset"}">${l.kind==="normal"?"Erledigte entfernen":"Alle Haken entfernen (neu packen)"}</button>`);
   acts.push(`<button class="btn ghost" data-la="rename" style="width:100%">Umbenennen</button>`);
   acts.push(`<button class="btn danger" data-la="delete">${l.kind==="trip"?"Reise löschen":l.kind==="template"?"Vorlage löschen":"Liste löschen"}</button>`);
@@ -1359,12 +1347,10 @@ $("ld-actions").addEventListener("click", async (e) => {
   const a = b.dataset.la; let error = null;
   if (a==="start"){ return openTripSheet(l.id); }
   if (a==="offers"){
-    const pend = (i) => S.offerReqs.find(r => r.list_item_id === i.id && r.status === "pending");
-    const todo = itemsOf(l.id).filter(i => !i.done && !(pend(i) && offerRunning(pend(i))));
-    if (!todo.length) return toast("Suche läuft bereits für alle Einträge");
-    const fresh = todo.filter(i => !pend(i));
-    if (fresh.length) ({ error } = await sb.from("offer_requests").insert(fresh.map(i => ({ household_id:S.household.id, scope:"item", list_item_id:i.id }))));
-    if (!error) return startOfferSearch();
+    const todo = itemsOf(l.id).filter(i => !i.done && !S.offerReqs.some(r => r.list_item_id === i.id && r.status === "pending"));
+    if (!todo.length) return toast("Alle Einträge sind schon vorgemerkt");
+    ({ error } = await sb.from("offer_requests").insert(todo.map(i => ({ household_id:S.household.id, scope:"item", list_item_id:i.id }))));
+    if (!error){ await loadOffers(); renderLists(); return toast(`🔎 ${todo.length} Einträge vorgemerkt – Ergebnis morgens gegen 7 Uhr`); }
   }
   if (a==="clear"){ ({ error } = await sb.from("list_items").delete().eq("list_id", l.id).eq("done", true)); }
   if (a==="reset"){ ({ error } = await sb.from("list_items").update({ done:false, done_at:null }).eq("list_id", l.id)); }
@@ -1420,13 +1406,10 @@ function openItemSheet(i){
     bg.remove(); await loadLists(); renderLists();
   };
   bg.querySelector("#ie-offers").onclick = async () => {
-    const p = S.offerReqs.find(r => r.list_item_id === i.id && r.status === "pending");
-    if (p && offerRunning(p)) return toast("Suche läuft bereits");
-    if (!p){
-      const { error } = await sb.from("offer_requests").insert({ household_id:S.household.id, scope:"item", list_item_id:i.id });
-      if (error) return toast(germanError(error));
-    }
-    bg.remove(); await startOfferSearch();
+    if (S.offerReqs.some(r => r.list_item_id === i.id && r.status === "pending")) return toast("Ist schon für morgens vorgemerkt");
+    const { error } = await sb.from("offer_requests").insert({ household_id:S.household.id, scope:"item", list_item_id:i.id });
+    if (error) return toast(germanError(error));
+    bg.remove(); await loadOffers(); renderLists(); toast("🔎 Suche vorgemerkt – Ergebnis morgens gegen 7 Uhr");
   };
   bg.querySelector("#ie-del").onclick = async () => {
     const { error } = await sb.from("list_items").delete().eq("id", i.id); if (error) return toast(germanError(error));
