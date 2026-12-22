@@ -242,7 +242,7 @@
     <div class="card stack" style="margin-top:18px">
       <h2 style="margin:0 2px">Angebote</h2>
       <button class="btn secondary" id="offer-start">🏷️ Angebote jetzt suchen</button>
-      <div class="hint" id="offer-status" style="margin:0">Knopf: sofort in den Prospekten von Kaufland und Aldi Süd. Morgens gegen 7 Uhr sucht die KI automatisch bei allen 8 Märkten.</div>
+      <div class="hint" id="offer-status" style="margin:0">Sucht bei Edeka, Lidl, Netto, Aldi Süd, Kaufland, Rewe, dm und Rossmann – jederzeit per Knopf und morgens gegen 7 Uhr automatisch.</div>
       <div id="offer-top" class="hidden"></div>
     </div>
     <details id="shop-done-wrap" class="hidden" style="margin-top:20px">
@@ -408,7 +408,7 @@
       <div class="sub" style="margin:0" id="m-email"></div>
       <button class="btn danger" id="m-logout">Abmelden</button>
     </div>
-    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 1.6 · Angebotssuche morgens + auf Knopfdruck</p>
+    <p class="sub" style="text-align:center;margin-top:24px;font-size:13px">Version 1.7 · Angebotssuche morgens + auf Knopfdruck</p>
   </section>
 
   <nav>
@@ -774,7 +774,7 @@ function offerChips(list, max){
   }).join("");
 }
 function shopRow(i){
-  const offs = i.done ? "" : offerChips(S.offers.filter(o => o.shopping_item_id === i.id), 2);
+  const offs = i.done ? "" : offerChips(S.offers.filter(o => o.shopping_item_id === i.id), 8);
   return `<div class="row ${i.done?"done":""}" data-id="${i.id}">
     <button class="check ${i.done?"on":""}" data-act="toggle-item" aria-label="Abhaken"></button>
     <div class="main"><span class="title">${esc(i.name)}</span>${i.quantity?`<span class="qty">${esc(i.quantity)}</span>`:""}${offs?`<div class="meta">${offs}</div>`:""}</div>
@@ -1265,21 +1265,27 @@ function renderOfferStatus(){
   const ki = shop.find(x => x.status === "pending" && x.claimed_at && Date.now() - new Date(x.claimed_at) < 45*60000);
   const t = (d) => new Date(d).toLocaleString("de-DE",{ weekday:"short", hour:"2-digit", minute:"2-digit" });
   if (!offerBusy) $("offer-start").disabled = false;
-  if (offerBusy) el.textContent = "🔎 Prospekte werden durchsucht …";
+  if (offerBusy) el.textContent = `🔎 Alle Märkte werden durchsucht … ${offerStand || "(ca. 3–5 Sek. pro Artikel, App offen lassen)"}`;
   else if (ki) el.textContent = "🔎 Die KI sucht gerade bei allen Märkten – Ergebnisse erscheinen automatisch.";
   else if (r && r.status === "done") el.textContent = `✓ Zuletzt gesucht: ${t(r.done_at || r.requested_at)}${r.message ? " · " + r.message : ""}. Treffer stehen bei den Artikeln.`;
   else if (r && r.status === "error") el.textContent = `⚠️ Letzte Suche fehlgeschlagen${r.message ? ": " + r.message : ""}`;
 }
-let offerBusy = false;
+let offerBusy = false, offerStand = "";
 $("offer-start").addEventListener("click", async () => {
   if (offerBusy) return;
   if (!S.items.some(i => !i.done)) return toast("Die Einkaufsliste ist leer");
-  offerBusy = true; $("offer-start").disabled = true; renderOfferStatus();
+  offerBusy = true; offerStand = ""; $("offer-start").disabled = true; renderOfferStatus();
   let res = {};
   try {
-    const { data:{ session } } = await sb.auth.getSession();
-    const r = await fetch(`${SUPABASE_URL}/functions/v1/angebote-start`, { method:"POST", headers:{ Authorization:`Bearer ${session.access_token}`, apikey:SUPABASE_KEY } });
-    res = await r.json();
+    // Lange Listen laufen in Etappen, bis die Funktion „fertig“ meldet
+    for (let n = 0; n < 20; n++){
+      const { data:{ session } } = await sb.auth.getSession();
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/angebote-start`, { method:"POST", headers:{ Authorization:`Bearer ${session.access_token}`, apikey:SUPABASE_KEY } });
+      res = await r.json();
+      if (!res.ok || res.fertig) break;
+      offerStand = `${res.geschafft} von ${res.von} Artikeln fertig`; renderOfferStatus();
+    }
+    if (res.ok && !res.fertig) res = { message:"Suche dauert zu lange – bitte nochmal tippen, es geht dann weiter" };
   } catch { res = { message:"Keine Verbindung – bitte nochmal tippen" }; }
   offerBusy = false; await loadOffers(); renderShop(); renderOfferStatus();
   toast((res.ok ? "✓ " : "⚠️ ") + (res.message || res.error || "Suche fehlgeschlagen"));

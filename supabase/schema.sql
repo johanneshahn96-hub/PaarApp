@@ -363,7 +363,7 @@ alter table public.expenses add column if not exists split text not null default
 -- offer_requests(scope shopping|item, list_item_id, status pending|done|error, message)
 -- offers(shopping_item_id|list_item_id, store, product, price, old_price, valid_until, url, note)
 -- View offer_work (nur für Server/KI-Aufgabe): offene Anfragen inkl. Artikel als JSON.
--- Eine geplante Claude-Aufgabe sucht täglich 06:47 automatisch (mode ki). Knopf: Edge Function angebote-start (mode sofort, Kaufland + Aldi Süd, ohne KI).
+-- Eine geplante Claude-Aufgabe sucht täglich 06:47 automatisch (mode ki). Knopf: Edge Function angebote-start (mode sofort, alle Märkte über kaufDA + Prospekte Kaufland/Aldi Süd, ohne KI).
 -- Migrationen "angebotssuche_sofortstart", "angebotssuche_sofort_ohne_schluessel": claimed_at, mode, claim_offer_work().
 -- Vollständige Definition: Supabase-Migration "ki_angebotssuche".
 
