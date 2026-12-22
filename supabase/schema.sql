@@ -363,7 +363,8 @@ alter table public.expenses add column if not exists split text not null default
 -- offer_requests(scope shopping|item, list_item_id, status pending|done|error, message)
 -- offers(shopping_item_id|list_item_id, store, product, price, old_price, valid_until, url, note)
 -- View offer_work (nur für Server/KI-Aufgabe): offene Anfragen inkl. Artikel als JSON.
--- Eine geplante Claude-Aufgabe bearbeitet stündlich (7–22 Uhr) offene Anfragen per Websuche.
+-- Eine geplante Claude-Aufgabe sucht täglich 06:47 automatisch und sofort per Knopf (Edge Function angebote-start).
+-- Migration "angebotssuche_sofortstart": fired_at/claimed_at, start_offer_search(), claim_offer_work().
 -- Vollständige Definition: Supabase-Migration "ki_angebotssuche".
 
 -- ===== Wochentage, Piet-Vorrat, Test-Ausgleiche (14.12.2026) =====
