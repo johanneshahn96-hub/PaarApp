@@ -4,7 +4,7 @@ const SOFT = new Set("frisch frische frischer frisches natur bio gross grosse gr
 // Schreibweisen des Haushalts → Begriffe im Prospekt
 const SYN = {
   mozzi: ["mozzarella"], mozarella: ["mozzarella"], borata: ["burrata"], burata: ["burrata"], karotte: ["karotte", "mohre"], mohre: ["mohre", "karotte"],
-  hack: ["hackfleisch"], hackfleisch: ["hackfleisch"], klopapier: ["toilettenpapier"], sprudel: ["mineralwasser"], wasser: ["mineralwasser"], cola: ["cola", "cocacola", "pepsi"],
+  hack: ["hackfleisch"], hackfleisch: ["hackfleisch"], klopapier: ["toilettenpapier"], sprudel: ["mineralwasser"], wasser: ["mineralwasser"], cola: ["cola", "cocacola"],
   spulmaschinentab: ["geschirrreinigertab", "spulmaschinentab", "geschirrspultab", "spultab"], spultab: ["geschirrreinigertab", "spulmaschinentab", "geschirrspultab", "spultab"],
   zewa: ["kuchenrolle", "kuchentuch"], semmel: ["brotchen", "semmel"], brotchen: ["brotchen", "semmel"], kase: ["kase"], pommes: ["pommes"],
 };
@@ -20,7 +20,7 @@ const NICHT_TITEL = { tomate: /getrocknet|passiert|gehackt|geschalt|stuckig|polp
   mozzarella: /stick|stange|snack|nugget|tolle rolle|back/, mozzi: /stick|stange|snack|nugget|tolle rolle|back/, banane: /getreide|brei|chips|getrocknet/, apfel: /saft|mus|strudel|schorle|chips/, cola: /whisk|rum\b|bacardi|havana|jack|vodka|wodka|mixery|bier|fruchtgummi|energy|eis\b/,
   kartoffel: /chips|puree|salat|gratin|ecken|knodel|puffer|snack/, hackfleisch: /sauce|pizza/, hack: /sauce|pizza/, ei: /likor|nudel|salat|schoko/, brot: /mehr pizza|pizza|aufstrich|chips|backmischung/, mohre: /saft|brei/, karotte: /saft|brei/, ananas: /saft|dose|eis\b/, skyr: /drink|riegel/, olivenol: /spray|margarine/, monster: /jam|spiel|lego|truck|puppe|high|wheels/, nudel: /terrine|suppe|snack|salat/,
   lachs: /kasseler|schinken/, salami: /chips|pizza/, hahnchen: /raclette|wurst/, kase: /chips|stangli/, paprika: /chips/, zwiebel: /chips|ringe/ };
-const ZUSATZ = new Set(["light", "gerieben", "geriebener", "laktosefrei", "fettarm", "fettarme", "gemischt"]);
+const ZUSATZ = new Set(["light", "zero", "gerieben", "geriebener", "laktosefrei", "fettarm", "fettarme", "gemischt"]);
 const KEIN_HAUSHALT = /harry potter|heimwerker|stylisch|bekleidung|feuerwerk|weihnachtsbaum/i;
 const FALSCH = /haribo|fruchtgummi|shampoo|duschgel|duftkerze|seife|spielzeug|pflanze im|tiernahrung|katzen|hunde(?!rt)/;
 const stem = (w) => w.length <= 3 ? w : w.replace(/(eier)$/, "ei").replace(/(?<=.{4})(en|er|n|s|e)$/, "");
@@ -36,6 +36,13 @@ const passt = (w0, begriff) => {
   return false;
 };
 const schluessel = (w) => SYN[w] ?? SYN[stem(w)] ?? SYN[stem(w) + "e"] ?? [w];
+// Getränke ohne Markenangabe meinen immer das Original: „Cola“ → Coca-Cola (Wunsch des Haushalts)
+const ORIGINAL = { cola: "Coca-Cola", cocacola: "Coca-Cola", energy: "Red Bull", energydrink: "Red Bull", orangenlimo: "Fanta", orangenlimonade: "Fanta", zitronenlimo: "Sprite", zitronenlimonade: "Sprite" };
+export function original(name) {
+  const w = norm(name).split(/[^a-z0-9]+/).filter((x) => x && !/^\d/.test(x) && !SOFT.has(x));
+  const kern = w.filter((x) => x !== "zero" && x !== "light"), o = ORIGINAL[kern.join("")];
+  return o ? [o, ...w.filter((x) => x === "zero" || x === "light")].join(" ") : name;
+}
 export function suchbegriffe(name) {
   const w = norm(name).replace(/-/g, "").split(/[^a-z0-9]+/).filter((x) => x && !/^\d/.test(x) && !SOFT.has(x));
   if (!w.length) return [];
@@ -63,7 +70,8 @@ export function besteJeMarkt(treffer) {
 export function findeTreffer(items, katalog, heute, max = 3) {
   const aktiv = katalog.offers.filter((o) => (!o.f || o.f <= heute) && (!o.b || o.b >= heute) && !KEIN_HAUSHALT.test(o.c)).map((o) => ({ ...o, w: titelWoerter(o), dw: norm(o.d).split(/[^a-z0-9]+/), n: norm((o.m ?? "") + " " + o.t) }));
   const out = [];
-  for (const i of items) {
+  for (const roh of items) {
+    const i = { ...roh, name: original(roh.name) };
     const wege = suchbegriffe(i.name); if (!wege.length) continue;
     const vegan = /vega/.test(norm(i.name));
     const raus = norm(i.name).split(/[^a-z]+/).map((x) => NICHT_TITEL[x] ?? NICHT_TITEL[stem(x)]).filter((x) => x && !x.test(norm(i.name)));

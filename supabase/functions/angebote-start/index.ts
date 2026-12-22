@@ -90,8 +90,8 @@ Deno.serve(async (req) => {
       valid_until: o.b, url: o.l ?? "https://filiale.kaufland.de/angebote/uebersicht.html",
       note: o.x ?? (/card xtra/i.test(o.c ?? "") ? "evtl. nur mit Kaufland Card XTRA" : /kaufda\.de\/Angebote/.test(o.l ?? "") && /Edeka|Rewe|Netto/.test(o.s) ? "Preis kann regional abweichen" : null),
     }));
-    // Noch gültige Treffer der letzten Suche ergänzen (KI-Suche am Morgen)
-    const last = await rest(`offer_requests?select=id&household_id=eq.${hid}&scope=eq.shopping&status=eq.done&order=requested_at.desc&limit=1`);
+    // Noch gültige Treffer der letzten KI-Suche (morgens) ergänzen
+    const last = await rest(`offer_requests?select=id&household_id=eq.${hid}&scope=eq.shopping&status=eq.done&mode=eq.ki&order=requested_at.desc&limit=1`);
     const offen = new Set(items.map((i: { id: string }) => i.id));
     const alt = last.length ? (await rest(`offers?select=shopping_item_id,store,product,price,old_price,valid_until,url,note&request_id=eq.${last[0].id}`))
       .filter((o: any) => offen.has(o.shopping_item_id) && !neu.some((n: any) => n.shopping_item_id === o.shopping_item_id && n.store === o.store) && o.valid_until && o.valid_until >= heute) : [];
